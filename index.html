@@ -1,0 +1,3294 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>小朋友下樓梯 · 國中自然道具挑戰版</title>
+  <style>
+    :root {
+      --bg-outer: #070b16;
+      --panel-bg: rgba(15, 23, 42, 0.88);
+      --panel-border: rgba(148, 163, 184, 0.22);
+      --accent-cyan: #38bdf8;
+      --accent-gold: #fbbf24;
+      --accent-red: #fb7185;
+      --accent-emerald: #34d399;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 20%, #172554 0%, #090d1a 58%, #04060c 100%);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .app-shell {
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+      gap: 18px;
+      padding: 14px;
+      max-width: 1120px;
+      width: 100%;
+      height: 100%;
+      max-height: 860px;
+    }
+
+    /* 主遊戲畫布外框 */
+    .game-frame-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      aspect-ratio: 440 / 700;
+      max-width: 100%;
+      border-radius: 22px;
+      background: linear-gradient(145deg, rgba(56, 189, 248, 0.28), rgba(168, 85, 247, 0.14), rgba(15, 23, 42, 0.9));
+      padding: 3px;
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.72),
+        0 0 40px rgba(56, 189, 248, 0.14),
+        inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+
+    .canvas-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 19px;
+      overflow: hidden;
+      background: #080f24;
+    }
+
+    canvas#gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* 頂部 HUD 狀態列 */
+    .hud-top {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 18px 16px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+      z-index: 6;
+      background: linear-gradient(180deg, rgba(4, 8, 20, 0.72) 0%, rgba(4, 8, 20, 0) 100%);
+    }
+
+    .hp-box {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 7px 11px;
+    }
+
+    .hp-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #fda4af;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hp-bars {
+      display: flex;
+      gap: 3px;
+    }
+
+    .hp-seg {
+      width: 13px;
+      height: 14px;
+      border-radius: 3px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      transition: transform 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .hp-seg.active {
+      background: linear-gradient(180deg, #ff758f 0%, #e11d48 100%);
+      border-color: #fda4af;
+      box-shadow: 0 0 8px rgba(244, 63, 94, 0.65);
+    }
+
+    .hp-seg.heal-flash {
+      transform: scale(1.25);
+      background: linear-gradient(180deg, #6ee7b7 0%, #10b981 100%);
+      box-shadow: 0 0 12px rgba(52, 211, 153, 0.9);
+    }
+
+    .floor-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 7px 13px;
+      text-align: right;
+    }
+
+    .floor-main {
+      line-height: 1.1;
+    }
+
+    .floor-title {
+      font-size: 10px;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .floor-num {
+      font-size: 21px;
+      font-weight: 800;
+      color: #fde68a;
+      text-shadow: 0 2px 10px rgba(251, 191, 36, 0.35);
+    }
+
+    .floor-best {
+      font-size: 11px;
+      color: #7dd3fc;
+      font-weight: 600;
+    }
+
+    .sound-btn {
+      pointer-events: auto;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(15, 23, 42, 0.75);
+      color: #e2e8f0;
+      font-size: 16px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .sound-btn:hover {
+      background: rgba(30, 41, 59, 0.95);
+      transform: translateY(-1px);
+    }
+
+    /* 底部道具包快捷列（畫布內） */
+    .item-dock {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      right: 12px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 9px;
+      z-index: 8;
+      pointer-events: auto;
+    }
+
+    .item-slot {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 9px;
+      border-radius: 14px;
+      background: rgba(10, 17, 34, 0.84);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+      text-align: left;
+      color: var(--text-main);
+    }
+
+    .item-slot:hover:not(.empty) {
+      transform: translateY(-2px);
+      border-color: rgba(125, 211, 252, 0.55);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    .item-slot:active:not(.empty) {
+      transform: scale(0.96);
+    }
+
+    .item-slot.empty {
+      opacity: 0.46;
+      cursor: default;
+    }
+
+    .item-slot.pulse-use {
+      animation: slotPulse 0.42s ease;
+    }
+
+    @keyframes slotPulse {
+      0% { transform: scale(1); box-shadow: 0 0 0 rgba(251, 191, 36, 0); }
+      45% { transform: scale(1.07); box-shadow: 0 0 22px rgba(251, 191, 36, 0.85); }
+      100% { transform: scale(1); box-shadow: 0 0 0 rgba(251, 191, 36, 0); }
+    }
+
+    .slot-icon-box {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .slot-meta {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .slot-name {
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.2;
+    }
+
+    .slot-sub {
+      font-size: 10px;
+      color: var(--text-muted);
+      line-height: 1.25;
+      margin-top: 1px;
+    }
+
+    .slot-badge {
+      position: absolute;
+      top: -6px;
+      right: -5px;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 5px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, #fbbf24, #f97316);
+      color: #0f172a;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+    }
+
+    .slot-hotkey {
+      position: absolute;
+      top: -6px;
+      left: 8px;
+      padding: 0 5px;
+      height: 16px;
+      line-height: 16px;
+      border-radius: 5px;
+      font-size: 9.5px;
+      font-weight: 700;
+      background: rgba(30, 41, 59, 0.95);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+    }
+
+    /* 開始 / 結束遮罩 */
+    .overlay-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 12;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      background: radial-gradient(circle at 50% 35%, rgba(15, 23, 42, 0.78), rgba(4, 7, 16, 0.92));
+      backdrop-filter: blur(7px);
+      transition: opacity 0.25s ease;
+    }
+
+    .overlay-screen.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .game-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #7dd3fc;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      margin-bottom: 10px;
+    }
+
+    .game-title {
+      font-size: 28px;
+      font-weight: 900;
+      margin: 0 0 6px;
+      letter-spacing: 0.04em;
+      background: linear-gradient(135deg, #ffffff 0%, #bae6fd 45%, #fde68a 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+    }
+
+    .game-subtitle {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin: 0 0 18px;
+      line-height: 1.55;
+    }
+
+    .preview-cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      width: 100%;
+      margin-bottom: 20px;
+    }
+
+    .preview-card {
+      background: rgba(30, 41, 59, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 10px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .preview-card .p-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .preview-card .p-desc {
+      font-size: 10.5px;
+      color: #94a3b8;
+    }
+
+    .primary-btn {
+      padding: 13px 32px;
+      border-radius: 15px;
+      border: none;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      color: #061024;
+      background: linear-gradient(135deg, #38bdf8 0%, #34d399 100%);
+      box-shadow: 0 10px 28px rgba(56, 189, 248, 0.42);
+      cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .primary-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 34px rgba(56, 189, 248, 0.56);
+    }
+
+    .primary-btn:active {
+      transform: scale(0.97);
+    }
+
+    .gameover-stats {
+      display: flex;
+      gap: 14px;
+      margin: 10px 0 20px;
+    }
+
+    .stat-pill {
+      background: rgba(30, 41, 59, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 10px 18px;
+    }
+
+    .stat-pill .s-label {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .stat-pill .s-val {
+      font-size: 22px;
+      font-weight: 800;
+      color: #fde68a;
+      margin-top: 2px;
+    }
+
+    /* 道具答題視窗（吃到道具立即觸發） */
+    .quiz-modal {
+      position: absolute;
+      inset: 0;
+      z-index: 18;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      background: rgba(3, 7, 18, 0.84);
+      backdrop-filter: blur(8px);
+      transition: opacity 0.18s ease;
+    }
+
+    .quiz-modal.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .quiz-card {
+      width: 100%;
+      max-height: 92%;
+      overflow-y: auto;
+      background: linear-gradient(160deg, rgba(15, 23, 42, 0.98), rgba(9, 15, 32, 0.98));
+      border: 1px solid rgba(125, 211, 252, 0.35);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+    }
+
+    .quiz-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .quiz-diff {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 800;
+    }
+
+    .quiz-diff.easy {
+      background: rgba(52, 211, 153, 0.18);
+      color: #6ee7b7;
+      border: 1px solid rgba(52, 211, 153, 0.45);
+    }
+
+    .quiz-diff.medium {
+      background: rgba(251, 113, 133, 0.18);
+      color: #fda4af;
+      border: 1px solid rgba(251, 113, 133, 0.45);
+    }
+
+    .quiz-diff.hard {
+      background: rgba(56, 189, 248, 0.18);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+    }
+
+    .quiz-qno {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .quiz-question {
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: #f8fafc;
+      font-weight: 600;
+      margin-bottom: 12px;
+      white-space: pre-line;
+    }
+
+    .quiz-visual {
+      background: rgba(2, 6, 23, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow-x: auto;
+    }
+
+    .quiz-visual table {
+      border-collapse: collapse;
+      font-size: 11.5px;
+      color: #e2e8f0;
+      width: 100%;
+      text-align: center;
+    }
+
+    .quiz-visual th, .quiz-visual td {
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      padding: 5px 6px;
+    }
+
+    .quiz-visual th {
+      background: rgba(30, 41, 59, 0.9);
+      color: #fde68a;
+    }
+
+    .quiz-options {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .quiz-opt-btn {
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(30, 41, 59, 0.72);
+      color: #f1f5f9;
+      font-size: 12.5px;
+      line-height: 1.4;
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .quiz-opt-btn:hover {
+      background: rgba(51, 65, 85, 0.9);
+      border-color: rgba(125, 211, 252, 0.55);
+      transform: translateX(2px);
+    }
+
+    .quiz-opt-btn.correct {
+      background: rgba(16, 185, 129, 0.28);
+      border-color: #34d399;
+      color: #a7f3d0;
+    }
+
+    .quiz-opt-btn.wrong {
+      background: rgba(244, 63, 94, 0.28);
+      border-color: #fb7185;
+      color: #fecdd3;
+    }
+
+    .quiz-feedback {
+      margin-top: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      min-height: 18px;
+      text-align: center;
+    }
+
+    /* 右側說明面板（桌面版） */
+    .side-panel {
+      width: 315px;
+      flex-shrink: 0;
+      background: var(--panel-bg);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--panel-border);
+      border-radius: 22px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+      overflow-y: auto;
+    }
+
+    .side-section h3 {
+      margin: 0 0 10px;
+      font-size: 14px;
+      font-weight: 800;
+      color: #e2e8f0;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .item-detail-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .item-detail-card {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 10px;
+      border-radius: 14px;
+      background: rgba(30, 41, 59, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .item-detail-card .d-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      flex-shrink: 0;
+    }
+
+    .item-detail-card .d-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .item-detail-card .d-desc {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      line-height: 1.35;
+    }
+
+    .legend-list {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+
+    .legend-list li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    .controls-box {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      background: rgba(15, 23, 42, 0.65);
+      border-radius: 12px;
+      padding: 10px 12px;
+      line-height: 1.55;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    kbd {
+      display: inline-block;
+      padding: 1px 6px;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #f1f5f9;
+      background: #1e293b;
+      border: 1px solid #475569;
+      border-radius: 5px;
+    }
+
+    /* 觸控左右按鈕（手機與小螢幕顯示） */
+    .touch-controls {
+      display: none;
+      position: fixed;
+      bottom: 14px;
+      left: 14px;
+      right: 14px;
+      justify-content: space-between;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    @media (max-width: 860px) {
+      .side-panel {
+        display: none;
+      }
+      .app-shell {
+        padding: 8px 8px 76px;
+        max-height: none;
+      }
+      .game-frame-wrap {
+        height: 100%;
+        width: auto;
+        max-width: 100%;
+      }
+      .touch-controls {
+        display: flex;
+      }
+      .touch-btn {
+        pointer-events: auto;
+        width: 64px;
+        height: 54px;
+        border-radius: 16px;
+        background: rgba(15, 23, 42, 0.72);
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        color: #f8fafc;
+        font-size: 22px;
+        font-weight: 800;
+        display: grid;
+        place-items: center;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+      }
+      .touch-btn:active {
+        transform: scale(0.93);
+        background: rgba(56, 189, 248, 0.35);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="game-frame-wrap">
+      <div class="canvas-container" id="canvasContainer">
+        <!-- 頂部 HUD -->
+        <div class="hud-top">
+          <div class="hp-box">
+            <div class="hp-label">
+              <span>生命值 HP</span>
+              <span id="hpText">12 / 12</span>
+            </div>
+            <div class="hp-bars" id="hpBars"></div>
+          </div>
+
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div class="floor-box">
+              <div class="floor-main">
+                <div class="floor-title">DEPTH</div>
+                <div class="floor-num" id="floorNum">0 層</div>
+                <div class="floor-best" id="bestFloorText">最高 0 層</div>
+              </div>
+            </div>
+            <button class="sound-btn" id="soundBtn" title="音效開關">🔊</button>
+          </div>
+        </div>
+
+        <canvas id="gameCanvas" width="440" height="700"></canvas>
+
+        <!-- 底部道具包快捷列 -->
+        <div class="item-dock" id="itemDock">
+          <!-- 1. 醫療包 -->
+          <button class="item-slot empty" id="slot-medkit" data-type="medkit" title="使用醫療包（快捷鍵 1）">
+            <span class="slot-hotkey">1</span>
+            <span class="slot-badge" id="count-medkit">0</span>
+            <div class="slot-icon-box" id="icon-medkit"></div>
+            <div class="slot-meta">
+              <div class="slot-name" style="color:#6ee7b7;">醫療包</div>
+              <div class="slot-sub">簡單 · +4血</div>
+            </div>
+          </button>
+
+          <!-- 2. 火箭 -->
+          <button class="item-slot empty" id="slot-rocket" data-type="rocket" title="使用火箭（快捷鍵 2）">
+            <span class="slot-hotkey">2</span>
+            <span class="slot-badge" id="count-rocket">0</span>
+            <div class="slot-icon-box" id="icon-rocket"></div>
+            <div class="slot-meta">
+              <div class="slot-name" style="color:#fda4af;">極速火箭</div>
+              <div class="slot-sub">中等 · 10層</div>
+            </div>
+          </button>
+
+          <!-- 3. 飛碟 -->
+          <button class="item-slot empty" id="slot-ufo" data-type="ufo" title="使用飛碟（快捷鍵 3）">
+            <span class="slot-hotkey">3</span>
+            <span class="slot-badge" id="count-ufo">0</span>
+            <div class="slot-icon-box" id="icon-ufo"></div>
+            <div class="slot-meta">
+              <div class="slot-name" style="color:#7dd3fc;">星際飛碟</div>
+              <div class="slot-sub">困難 · 20層</div>
+            </div>
+          </button>
+        </div>
+
+        <!-- 吃到道具觸發的題目視窗 -->
+        <div class="quiz-modal hidden" id="quizModal">
+          <div class="quiz-card">
+            <div class="quiz-header">
+              <span class="quiz-diff easy" id="quizDiffBadge">🩺 醫療包 · 簡單題</span>
+              <span class="quiz-qno" id="quizQNo">第 1 題</span>
+            </div>
+            <div class="quiz-question" id="quizQuestion"></div>
+            <div class="quiz-visual" id="quizVisual" style="display:none;"></div>
+            <div class="quiz-options" id="quizOptions"></div>
+            <div class="quiz-feedback" id="quizFeedback"></div>
+          </div>
+        </div>
+
+        <!-- 開始畫面 -->
+        <div class="overlay-screen" id="startOverlay">
+          <div class="game-badge">🧪 國中自然 · 道具答題挑戰版</div>
+          <h1 class="game-title">小朋友下樓梯</h1>
+          <p class="game-subtitle">
+            在深邃晶洞與星光階梯間不斷下潛！<br/>
+            每吃到一個道具，就必須回答對應難度的自然題目才能啟動！
+          </p>
+
+          <div class="preview-cards">
+            <div class="preview-card">
+              <div id="prev-medkit"></div>
+              <div class="p-title" style="color:#6ee7b7;">醫療包（簡單）</div>
+              <div class="p-desc">觀念題 · +4 格血</div>
+            </div>
+            <div class="preview-card">
+              <div id="prev-rocket"></div>
+              <div class="p-title" style="color:#fda4af;">火箭（中等）</div>
+              <div class="p-desc">計算題 · 往下 10 層</div>
+            </div>
+            <div class="preview-card">
+              <div id="prev-ufo"></div>
+              <div class="p-title" style="color:#7dd3fc;">飛碟（困難）</div>
+              <div class="p-desc">圖表題 · 往下 20 層</div>
+            </div>
+          </div>
+
+          <button class="primary-btn" id="startBtn">開始下樓梯</button>
+        </div>
+
+        <!-- 遊戲結束畫面 -->
+        <div class="overlay-screen hidden" id="gameOverOverlay">
+          <div class="game-badge" style="color:#fda4af;background:rgba(244,63,94,0.15);border-color:rgba(244,63,94,0.38);">
+            MISSION ENDED
+          </div>
+          <h1 class="game-title" style="font-size:28px;">探險結束！</h1>
+          <div class="gameover-stats">
+            <div class="stat-pill">
+              <div class="s-label">本次深度</div>
+              <div class="s-val" id="finalFloor">0 層</div>
+            </div>
+            <div class="stat-pill">
+              <div class="s-label">歷史最高</div>
+              <div class="s-val" id="finalBest">0 層</div>
+            </div>
+          </div>
+          <button class="primary-btn" id="restartBtn">再玩一次</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右側說明面板 -->
+    <aside class="side-panel">
+      <div>
+        <div class="side-section">
+          <h3>🎒 道具難度與效果</h3>
+          <div class="item-detail-list">
+            <div class="item-detail-card">
+              <div class="d-icon" id="side-medkit"></div>
+              <div>
+                <div class="d-title" style="color:#6ee7b7;">1. 醫療包【簡單】</div>
+                <div class="d-desc">答對恢復 4 格血，最多回滿 12 格生命值。</div>
+              </div>
+            </div>
+            <div class="item-detail-card">
+              <div class="d-icon" id="side-rocket"></div>
+              <div>
+                <div class="d-title" style="color:#fda4af;">2. 火箭【中等】</div>
+                <div class="d-desc">答對點燃烈焰尾跡高速下衝 10 層，飛行期間無敵。</div>
+              </div>
+            </div>
+            <div class="item-detail-card">
+              <div class="d-icon" id="side-ufo"></div>
+              <div>
+                <div class="d-title" style="color:#7dd3fc;">3. 飛碟【困難】</div>
+                <div class="d-desc">答對開啟牽引光束躍遷 20 層，附帶落地緩衝保護。</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="side-section">
+          <h3>🧱 樓梯種類</h3>
+          <ul class="legend-list">
+            <li><span class="dot" style="background:linear-gradient(90deg,#7dd3fc,#38bdf8);"></span>普通晶石階梯：安全站立，隨畫面上升。</li>
+            <li><span class="dot" style="background:linear-gradient(90deg,#fb7185,#e11d48);"></span>尖刺陷阱階梯：踩中扣 3 格血並微彈起。</li>
+            <li><span class="dot" style="background:linear-gradient(90deg,#34d399,#10b981);"></span>彈簧躍動階梯：高彈力跳躍，爽快彈飛。</li>
+            <li><span class="dot" style="background:linear-gradient(90deg,#fbbf24,#d97706);"></span>流沙/易碎階梯：踩上後短暫震動並崩塌。</li>
+            <li><span class="dot" style="background:linear-gradient(90deg,#c084fc,#818cf8);"></span>左右移動階梯：平穩滑動，考驗落點抓準。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="controls-box">
+        <div><strong>操作方式：</strong></div>
+        <div>• 左右移動：<kbd>←</kbd> <kbd>→</kbd> 或 <kbd>A</kbd> <kbd>D</kbd>（支援手機觸控）</div>
+        <div>• 吃道具答題：觸碰道具立即跳題，答對自動發動！</div>
+        <div>• 備用道具欄：也可點下方道具槽或按 <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- 手機版左右控制按鈕 -->
+  <div class="touch-controls">
+    <button class="touch-btn" id="touchLeft" aria-label="向左移動">◀</button>
+    <button class="touch-btn" id="touchRight" aria-label="向右移動">▶</button>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 國中自然題庫（依難度分類：medkit=簡單、rocket=中等、ufo=困難）
+    // =========================================================================
+    const QUESTION_BANK = {
+      // 【簡單】醫療包題目：基本觀念與文字敘述為主
+      medkit: [
+        {
+          no: 1,
+          q: "若物體溫度升高，則下列敘述何者正確？",
+          opts: ["(A) 吸收了熱量", "(B) 放出了熱量", "(C) 比熱會變大", "(D) 比熱會變小"],
+          ans: "A"
+        },
+        {
+          no: 4,
+          q: "小華與小明相約到沙崙海水浴場玩水，雖然換好泳衣，但是跳入海水之前，還是必須先走過熱燙的沙灘，才能擁抱清涼的海水。請問日曬的午後，造成沙熱水涼的主要原因為何？",
+          opts: ["(A) 沙吸熱比水多", "(B) 沙易放熱，水易吸熱", "(C) 沙的比熱比水小", "(D) 沙的密度大於水的密度"],
+          ans: "C"
+        },
+        {
+          no: 11,
+          q: "測量體溫時，人體把熱傳給體溫計的原因為下列何者？",
+          opts: ["(A) 人體的質量較大", "(B) 人體含熱較多", "(C) 人體的溫度較高", "(D) 人體的體積較大"],
+          ans: "C"
+        },
+        {
+          no: 13,
+          q: "使用熱水袋取暖、工廠及汽車利用水來冷卻各種機械及引擎的溫度，以上主要是利用水的何種特性？",
+          opts: ["(A) 無色透明", "(B) 比熱較大", "(C) 密度較大", "(D) 具流動性"],
+          ans: "B"
+        },
+        {
+          no: 16,
+          q: "夏天烈日當空的中午，海邊的沙灘非常的燙，而海水只是稍微溫熱而已，理由為何？",
+          opts: ["(A) 海水的比熱大於沙", "(B) 海水比沙容易傳導熱量", "(C) 沙比海水容易吸收輻射熱", "(D) 沙灘上方的空氣不易產生對流"],
+          ans: "A"
+        },
+        {
+          no: 23,
+          q: "利用電暖爐取暖、保溫瓶保存熱水、冰箱保存食物等，這些都是日常生活中常見的行為，請問上述都和哪一種能量有關？",
+          opts: ["(A) 電能", "(B) 熱能", "(C) 聲能", "(D) 光能"],
+          ans: "B"
+        },
+        {
+          no: 28,
+          q: "熱脹冷縮是指物體的何種物理量隨溫度升降而產生變化的情形？",
+          opts: ["(A) 質量", "(B) 體積", "(C) 溶解度", "(D) 比熱"],
+          ans: "B"
+        },
+        {
+          no: 29,
+          q: "水由低溫加熱至高溫之三態變化的過程應為何？",
+          opts: ["(A) 固體→氣體→液體", "(B) 固體→液體→氣體", "(C) 液體→氣體→固體", "(D) 氣體→液體→固體"],
+          ans: "B"
+        },
+        {
+          no: 30,
+          q: "下列哪一個過程無法使物體變成氣態？",
+          opts: ["(A) 沸騰", "(B) 蒸發", "(C) 昇華", "(D) 凝華"],
+          ans: "D"
+        },
+        {
+          no: 31,
+          q: "一般而言，物質在哪一種狀態下，其組成粒子間的排列最緊密、整齊，且位置不能任意移動？",
+          opts: ["(A) 固態", "(B) 液態", "(C) 氣態", "(D) 氣液共存態"],
+          ans: "A"
+        },
+        {
+          no: 33,
+          q: "水於下列何種狀態變化過程中，會放出熱量？",
+          opts: ["(A) 山上的雪熔化成水", "(B) 大氣中的水氣凝結成雲", "(C) 水潑在地上後會蒸發成水蒸氣", "(D) 空氣中的霧變成水蒸氣"],
+          ans: "B"
+        },
+        {
+          no: 34,
+          q: "有關熱量進出與溫度升降關係的敘述，下列何者錯誤？",
+          opts: ["(A) 物體吸熱之後，溫度一定會上升", "(B) 物體釋放熱量後，溫度不一定會下降", "(C) 物體溫度上升必須吸熱", "(D) 物體溫度下降必須放熱"],
+          ans: "A"
+        },
+        {
+          no: 35,
+          q: "一大氣壓下，均勻加熱－20℃的冰塊，會最先觀察到下列哪一項？",
+          opts: ["(A) 冰開始熔化成水", "(B) 冰的溫度上升", "(C) 冰的質量增加", "(D) 冰直接昇華"],
+          ans: "B"
+        },
+        {
+          no: 36,
+          q: "下列何者是冰熔化成水、水蒸發成水蒸氣的原因？",
+          opts: ["(A) 冰吸收熱量變成水，水放出熱量變成水蒸氣", "(B) 冰放出熱量變成水，水吸收熱量變成水蒸氣", "(C) 冰吸收熱量變成水，水吸收熱量變成水蒸氣", "(D) 冰放出熱量變成水，水放出熱量變成水蒸氣"],
+          ans: "C"
+        },
+        {
+          no: 37,
+          q: "下列何者不屬於溫度對物質體積影響的例子？",
+          opts: ["(A) 未開封的養樂多冷凍結冰後瓶身變形", "(B) 固體溶質在高溫時普遍對水有較高的溶解度", "(C) 鐵路上各鐵軌間留有空隙", "(D) 水泥橋面上事先預留的伸縮縫"],
+          ans: "B"
+        },
+        {
+          no: 38,
+          q: "造成水三態變化最主要的因素為何？",
+          opts: ["(A) 密度", "(B) 溫度", "(C) 體積", "(D) 質量"],
+          ans: "B"
+        },
+        {
+          no: 39,
+          q: "當一物質直接由固體變成氣體，則此現象稱之為何？",
+          opts: ["(A) 昇華", "(B) 凝華", "(C) 凝固", "(D) 凝結"],
+          ans: "A"
+        },
+        {
+          no: 41,
+          q: "曬衣服的過程中，有關水的變化情形是屬於哪一種現象？",
+          opts: ["(A) 沸騰", "(B) 蒸發", "(C) 熔化", "(D) 凝結"],
+          ans: "B"
+        },
+        {
+          no: 42,
+          q: "物質由液態變成氣態的現象稱為汽化，請問下列何者屬於汽化的現象？",
+          opts: ["(A) 熔化", "(B) 昇華", "(C) 蒸發", "(D) 凝華"],
+          ans: "C"
+        },
+        {
+          no: 43,
+          q: "水泥橋每隔一段距離就會出現伸縮縫的結構，請問設計此結構的主要目的為何？",
+          opts: ["(A) 增加橋的強度", "(B) 減少水泥的用量以節省成本", "(C) 避免水泥熱脹冷縮，路面變形破裂", "(D) 增加路面摩擦力，防止車子打滑"],
+          ans: "C"
+        },
+        {
+          no: 44,
+          q: "舞臺上常利用乾冰製造白色煙霧效果，此白色煙霧為何？",
+          opts: ["(A) 液態的小水滴", "(B) 氣態的水蒸氣", "(C) 液態的二氧化碳", "(D) 氣態的二氧化碳"],
+          ans: "A"
+        },
+        {
+          no: 45,
+          q: "下列何者在常壓下加熱，不會發生昇華的現象？",
+          opts: ["(A) 樟腦丸", "(B) 乾冰", "(C) 水", "(D) 碘"],
+          ans: "C"
+        },
+        {
+          no: 46,
+          q: "五元日幣中間有一小圓孔，若將該硬幣加熱，該小圓孔的直徑將有何改變？",
+          opts: ["(A) 變大", "(B) 變小", "(C) 不變", "(D) 先變大後變小"],
+          ans: "A"
+        },
+        {
+          no: 47,
+          q: "桌上有相同質量的甲、乙、丙、丁四杯水，其溫度分別為：甲.80℃；乙.40℃；丙.60℃；丁.20℃。若杯子的大小形狀皆相同，則哪一杯水的蒸發速率最快？",
+          opts: ["(A) 甲", "(B) 乙", "(C) 丙", "(D) 丁"],
+          ans: "A"
+        },
+        {
+          no: 48,
+          q: "當液體加熱到沸騰時，雖然繼續加熱，但是溫度保持不變，這時的溫度稱之為何？",
+          opts: ["(A) 凝固點", "(B) 凝結點", "(C) 熔點", "(D) 沸點"],
+          ans: "D"
+        },
+        {
+          no: 53,
+          q: "下列哪一種變化會放出熱量？",
+          opts: ["(A) 固態碘昇華", "(B) 白色硫酸銅變藍色", "(C) 蠟燭熔化", "(D) 水蒸發"],
+          ans: "B"
+        },
+        {
+          no: 54,
+          q: "請問日曬的午後，造成沙灘熱、海水涼的主要原因為何？",
+          opts: ["(A) 沙的比熱比水大", "(B) 沙易放熱，水易吸熱", "(C) 沙的比熱比水小", "(D) 沙的密度大於水的密度"],
+          ans: "C"
+        },
+        {
+          no: 56,
+          q: "下列何者傳導熱能的效果最好？",
+          opts: ["(A) 水", "(B) 鐵", "(C) 空氣", "(D) 木頭"],
+          ans: "B"
+        },
+        {
+          no: 63,
+          q: "有關比熱的敘述，下列何者錯誤？",
+          opts: ["(A) 比熱是物質的特性之一，不同的物質有不同的比熱", "(B) 比熱越大的物質，溫度的變化量越大", "(C) 若不計熱量散失，在相同時間內用相同熱源分別加熱兩物質，無論比熱大小，兩者吸收的熱量相同", "(D) 烈日下，沙灘比海水熱，這是因為沙灘的比熱比海水小"],
+          ans: "B"
+        },
+        {
+          no: 65,
+          q: "將60公克、35℃的水與40公克、85℃的水混合，假設熱量無損失，則當達到熱平衡時，就「熱量傳播」的過程而言，下列敘述何者正確？",
+          opts: ["(A) 40公克的水吸收熱量1200卡", "(B) 60公克的水放出熱量1500卡", "(C) 60公克的水吸收熱量1200卡", "(D) 40公克的水放出熱量1500卡"],
+          ans: "C"
+        },
+        {
+          no: 66,
+          q: "有關「熱量與比熱」的敘述，下列何者正確？",
+          opts: ["(A) 熱是一種流動的物質，物體會隨著溫度升高而變重", "(B) 熱量與能量的單位可互相換算", "(C) 在自然發生的情況下，熱由比熱大的物質傳向比熱小的物質", "(D) 兩物體用相同熱源加熱而升高相同溫度，則質量大者吸熱較多"],
+          ans: "B"
+        },
+        {
+          no: 67,
+          q: "有甲、乙、丙三個物體，當甲和乙接觸時，熱能由甲流向乙；當乙和丙接觸時，熱能由乙流向丙，則下列敘述何者正確？",
+          opts: ["(A) 甲物體所含熱量一定比丙物體多", "(B) 甲物體的比熱一定比丙物體大", "(C) 甲物體的溫度一定比丙物體低", "(D) 若將甲和丙接觸，則熱能必由甲流向丙"],
+          ans: "D"
+        },
+        {
+          no: 68,
+          q: "有關熱量轉移與熱平衡的敘述，下列何者錯誤？",
+          opts: ["(A) 溫度不同的兩個物體間會有熱量的轉移，並且由高溫物體傳向低溫物體", "(B) 經熱量的傳遞，使得溫度逐漸減少，當溫度不再改變時，稱為熱平衡", "(C) 兩物體達熱平衡之後，溫度將比原本的溫度高", "(D) 當溫度計與物體達成熱平衡之後，溫度計上的讀數即為物體的溫度"],
+          ans: "C"
+        },
+        {
+          no: 70,
+          q: "信宏做冷、熱水混合實驗，他將40公克、80℃的熱水與60公克、20℃的冷水混合，最後水溫達38℃時不再變化，則混合過程中散失的熱量有多少卡？",
+          opts: ["(A) 0", "(B) 360", "(C) 600", "(D) 1200"],
+          ans: "C"
+        },
+        {
+          no: 81,
+          q: "下列何者為「比熱」的定義？",
+          opts: ["(A) 使水上升或下降1℃所需吸收或放出的熱量", "(B) 使物質上升或下降1℃所需吸收或放出的熱量", "(C) 使1公克的水上升或下降1℃所需吸收或放出的熱量", "(D) 使1公克物質上升或下降1℃所需吸收或放出的熱量"],
+          ans: "D"
+        },
+        {
+          no: 82,
+          q: "下列關於物質所含熱量的各項敘述，何者正確？",
+          opts: ["(A) 0℃、1公克的水所含熱量為1卡", "(B) 0℃、1公克的冰塊所含熱量為零", "(C) 1℃、1公克的水較0℃、1公克的水多出1卡熱量", "(D) 1℃、1公克的水所含熱量為1卡"],
+          ans: "C"
+        },
+        {
+          no: 89,
+          q: "有關質量5公克、溫度10℃的水，下列敘述何者正確？",
+          opts: ["(A) 具有50卡的熱能", "(B) 溫度升高到20℃，需吸收50卡的熱量", "(C) 比質量10公克，溫度10℃的水少含50卡的熱能", "(D) 溫度下降到0℃時，會放出500卡的熱量"],
+          ans: "B"
+        },
+        {
+          no: 90,
+          q: "在實驗室中，物質的下列何種物理性質以溫度計無法測出（或計算出）？",
+          opts: ["(A) 溫度的高低", "(B) 冷熱的變化", "(C) 所含熱量的多寡", "(D) 熱量的變化"],
+          ans: "C"
+        },
+        {
+          no: 94,
+          q: "日常生活中常可見許多白煙，請問下列哪個白煙成分和其他三者不同？",
+          opts: ["(A) 冬天寒冷的夜晚，口中吐出的白煙", "(B) 打開冰箱冷凍庫時，所冒出的白煙", "(C) 電視綜藝節目使用乾冰時冒出的白煙", "(D) 點燃香菸時冒出的白煙"],
+          ans: "D"
+        },
+        {
+          no: 95,
+          q: "有關物體體積因溫度改變而熱脹冷縮的例子，下列敘述何者錯誤？",
+          opts: ["(A) 一般玻璃器皿加熱後，如果馬上沖冷水，可能會因玻璃收縮不均勻而導致玻璃器皿破裂", "(B) 玻璃罐頭打不開時，可以將金屬瓶蓋放在冰水下沖一會兒，就可以因為金屬蓋收縮，內部半徑增加而打開了", "(C) 煮開水時通常不會將水壺裝滿，以避免水受熱體積膨脹，或沸騰時產生大量氣泡使水溢出", "(D) 鋪設鐵軌時，必須在一段段的鐵軌間預留一些空隙，以免鐵軌熱脹冷縮而擠壓變形"],
+          ans: "B"
+        },
+        {
+          no: 99,
+          q: "在0℃與100℃間，為何水不適宜作為溫度計的材料？",
+          opts: ["(A) 水的密度不會改變", "(B) 水在4℃以上不滿足熱脹冷縮的性質", "(C) 水在4℃以下是熱縮冷脹", "(D) 水有對流現象"],
+          ans: "C"
+        },
+        {
+          no: 102,
+          q: "「含水硫酸銅經過處理可以變成無水硫酸銅，便可用作實驗室的吸水劑。」前述處理過程的熱量變化與下列何者相同？",
+          opts: ["(A) 氯化亞鈷試紙由粉紅色變藍色", "(B) 鐵生鏽", "(C) 水凝固", "(D) 氣態碘凝華"],
+          ans: "A"
+        },
+        {
+          no: 103,
+          q: "有關溫度對物體體積的影響，下列何者錯誤？",
+          opts: ["(A) 大部分的物體受熱之後，溫度上升、體積增加", "(B) 體積隨溫度改變的情形，以氣體最明顯", "(C) 液體的體積將不隨著溫度改變而有所變化", "(D) 溫度計大多利用物體熱脹冷縮的特性製成"],
+          ans: "C"
+        },
+        {
+          no: 104,
+          q: "喝熱開水時常用嘴向水面吹氣，使水涼下來，其原理為何？",
+          opts: ["(A) 向水面吹的是二氧化碳，二氧化碳有降溫作用", "(B) 吹出的氣體溶於水是吸熱反應，而使水溫降低", "(C) 吹出的氣體溫度比水低，混合後水就涼了", "(D) 向水面吹氣可以加速水的蒸發，蒸發時會吸熱，水溫就降低了"],
+          ans: "D"
+        },
+        {
+          no: 105,
+          q: "市售暖包中的主要成分是鐵粉、食鹽和水，使用前只需要用力搓揉後即可產生熱量，請問暖包的物質變化為何？",
+          opts: ["(A) 放熱的物理變化", "(B) 放熱的化學變化", "(C) 吸熱的物理變化", "(D) 吸熱的化學變化"],
+          ans: "B"
+        },
+        {
+          no: 106,
+          q: "下水餃前須先把水煮沸，過程中會發現鍋中的水變少。有關蒸發與沸騰的敘述，下列何者正確？",
+          opts: ["(A) 兩者都是液體汽化的過程", "(B) 蒸發必須在特定的溫度下進行，沸騰則在任何溫度下皆可進行", "(C) 蒸發過程需要吸熱，沸騰過程需要放熱", "(D) 蒸發與沸騰皆屬於化學變化"],
+          ans: "A"
+        },
+        {
+          no: 107,
+          q: "一大氣壓下，有關「冰的熔化」與「水的凝固」過程之敘述，下列何者錯誤？",
+          opts: ["(A) 冰熔化的溫度稱為熔點，水凝固的溫度稱為冰點", "(B) 這兩個過程中，熱量雖有進出，但是溫度皆保持在0℃", "(C) 冰熔化需要放熱，水凝固需要吸熱", "(D) 同質量之冰熔化的熱量變化與水凝固之熱量變化的值相等"],
+          ans: "C"
+        },
+        {
+          no: 108,
+          q: "甲、乙兩杯水的體積與水溫均相同，今分別在甲杯中加入少許氫氧化鈉，在乙杯中加入少許氯化鈉，溶解後測量水溫，甲杯升高，乙杯下降，則兩杯溶液中的反應為何？",
+          opts: ["(A) 甲杯為吸熱反應，乙杯為放熱反應", "(B) 甲杯為放熱反應，乙杯為吸熱反應", "(C) 甲杯為放熱反應，乙杯為吸熱反應", "(D) 兩杯都為放熱反應"],
+          ans: "B"
+        },
+        {
+          no: 109,
+          q: "冰熔化成水的過程，下列敘述何者正確？",
+          opts: ["(A) 質量變大", "(B) 體積變大", "(C) 密度變大", "(D) 狀態改變、溫度下降"],
+          ans: "C"
+        },
+        {
+          no: 111,
+          q: "若一物體受熱後體積變小，冷卻後體積反而會膨脹，則此物體是否可以製成溫度計？",
+          opts: ["(A) 不可以", "(B) 可以，刻度的畫法與一般溫度計相同", "(C) 可以，刻度的畫法與一般溫度計相反", "(D) 可以，但製成的溫度計只能用來測量由熱到冷的溫度變化範圍"],
+          ans: "C"
+        },
+        {
+          no: 112,
+          q: "小明把一瓶裝滿水的寶特瓶放進冷凍庫，過一段時間後，瓶中的水都結冰了。請問水結冰時體積會如何變化？",
+          opts: ["(A) 因為熱脹冷縮，所以水結冰時，體積會變小", "(B) 因為密度是物質的特性之一，不會改變，所以水結冰時，體積不變", "(C) 冰的密度比水小，即水結冰時，體積會變大", "(D) 因為結冰前後質量相等，所以水結冰時，體積不變"],
+          ans: "C"
+        },
+        {
+          no: 113,
+          q: "溫度計是利用物體在何種狀態下的「熱脹冷縮」性質所製成？甲.固態；乙.液態；丙.氣態。",
+          opts: ["(A) 甲", "(B) 乙", "(C) 丙", "(D) 甲乙丙"],
+          ans: "D"
+        },
+        {
+          no: 114,
+          q: "有關下列兩實驗的說明，何者正確？\n實驗甲：40℃的溫水10毫升與同體積10℃的冷水混合，結果水溫下降為25℃。\n實驗乙：40℃的溫水10毫升加入3.5克硝酸鉀攪拌溶解後，水溫也變為25℃。",
+          opts: ["(A) 實驗甲的溫水放出了熱量，硝酸鉀的溶解亦為放熱反應", "(B) 實驗甲的溫水放出了熱量，硝酸鉀的溶解為吸熱反應", "(C) 實驗甲的溫水吸收了熱量，硝酸鉀的溶解亦為吸熱反應", "(D) 實驗甲的溫水吸收了熱量，硝酸鉀的溶解為放熱反應"],
+          ans: "B"
+        },
+        {
+          no: 115,
+          q: "下列何者屬於吸熱的化學變化？",
+          opts: ["(A) 乾冰昇華", "(B) 無水硫酸銅變成含水硫酸銅", "(C) 豬油凝固", "(D) 粉紅色氯化亞鈷試紙變成藍色"],
+          ans: "D"
+        },
+        {
+          no: 117,
+          q: "阿祥想要自己製造一個溫度計，若由物質熱脹冷縮難易程度來考量，他應該以哪一種材料來做溫度計，靈敏度比較高？",
+          opts: ["(A) 固態物質", "(B) 液態物質", "(C) 氣態物質", "(D) 目前溫度計皆以液態物質製作，故無法比較"],
+          ans: "C"
+        },
+        {
+          no: 118,
+          q: "有關氯化亞鈷試紙的敘述，下列何者正確？",
+          opts: ["(A) 粉紅色氯化亞鈷試紙可以檢測水分的存在", "(B) 藍色氯化亞鈷試紙變成粉紅色為吸熱反應", "(C) 粉紅色氯化亞鈷試紙吸收熱量可變成藍色", "(D) 乾燥的氯化亞鈷試紙為粉紅色"],
+          ans: "C"
+        },
+        {
+          no: 121,
+          q: "湖結冰時，水中的生物仍能夠維持生命，度過寒冬，請問下列敘述何者正確？",
+          opts: ["(A) 湖水結冰由表面開始", "(B) 湖底的水溫通常保持在0℃左右", "(C) 湖一旦結冰，整個湖水都會結成冰", "(D) 湖底水的密度將小於湖面上的冰"],
+          ans: "A"
+        },
+        {
+          no: 122,
+          q: "下列何者為吸熱反應？",
+          opts: ["(A) 木炭燃燒", "(B) 水蒸氣凝結", "(C) 酒精蒸發", "(D) 鐵生鏽"],
+          ans: "C"
+        },
+        {
+          no: 135,
+          q: "冰敷用的冰塊在袋中全部熔化成水後，若持續使用，則水的溫度由0℃上升至30℃的過程中其體積的變化，下列何者正確？",
+          opts: ["(A) 體積逐漸增加", "(B) 體積逐漸減小", "(C) 體積先逐漸減少至最低點，然後再逐漸增加", "(D) 體積先逐漸增加至最高點，然後再逐漸減少"],
+          ans: "C"
+        },
+        {
+          no: 137,
+          q: "露營時，阿瑞使用卡式瓦斯爐煮晚餐。經過一段時間後，發現瓦斯罐表面變得冰冷，甚至出現白色霜層。下列有關此現象的敘述，何者正確？",
+          opts: ["(A) 罐身結霜是由外洩的瓦斯凝固在罐身表面所形成", "(B) 罐身結霜是由空氣中的水氣凝固而成", "(C) 瓦斯汽化時為放熱反應", "(D) 罐身表面的霜是經由吸熱反應而形成"],
+          ans: "B"
+        },
+        {
+          no: 140,
+          q: "關於溫度對物質影響的敘述，下列何者錯誤？",
+          opts: ["(A) 溫度上升，大部分的固體溶質對水的溶解度上升", "(B) 溫度上升，大部分物質會產生體積膨脹的現象", "(C) 溫度上升，大部分物質的密度會變小", "(D) 溫度從0℃上升至4℃的過程中，水的體積逐漸膨脹"],
+          ans: "D"
+        },
+        {
+          no: 141,
+          q: "哪一種玻璃杯忽然放到熱水中容易裂開？",
+          opts: ["(A) 裝熱水的玻璃杯", "(B) 杯壁較厚的玻璃杯", "(C) 杯壁較薄的玻璃杯", "(D) 任一種玻璃杯都很容易裂開"],
+          ans: "B"
+        },
+        {
+          no: 142,
+          q: "已知酒精的沸點為78.5℃、熔點為－114℃，請問酒精在下列哪一個溫度下會有蒸發現象？甲.－120℃；乙.0℃；丙.50℃；丁.100℃",
+          opts: ["(A) 僅甲乙", "(B) 僅乙丙", "(C) 僅甲乙丙", "(D) 甲乙丙丁"],
+          ans: "D"
+        }
+      ],
+
+      // 【中等】火箭題目：熱量計算、比熱與單位換算
+      rocket: [
+        {
+          no: 2,
+          q: "質量0.3公斤的水由10℃升至20℃，共吸熱多少卡？",
+          opts: ["(A) 3", "(B) 6", "(C) 3000", "(D) 6000"],
+          ans: "C"
+        },
+        {
+          no: 5,
+          q: "使1公克的水溫度上升1℃，所需要吸收的熱量為1卡，如果50公克的水吸熱後，溫度由25℃上升至50℃，則該水吸熱多少卡？",
+          opts: ["(A) 2", "(B) 25", "(C) 50", "(D) 1250"],
+          ans: "D"
+        },
+        {
+          no: 6,
+          q: "已知10公克的鐵塊從10℃加熱至110℃時，需吸收107卡的熱量，請問鐵的比熱為多少卡／（公克·℃）？（不計熱量的散失）",
+          opts: ["(A) 0.107", "(B) 0.333", "(C) 0.68", "(D) 1.43"],
+          ans: "A"
+        },
+        {
+          no: 7,
+          q: "已知某植物種子每10克所含的養分如附表所示，若食用此種子10公克，可以得到多少大卡的熱量？",
+          table: {
+            headers: ["養分", "公克數", "每公克產生的熱量（大卡）"],
+            rows: [
+              ["脂肪", "5", "9"],
+              ["澱粉", "2", "4"],
+              ["蛋白質", "3", "4"]
+            ]
+          },
+          opts: ["(A) 65", "(B) 55", "(C) 45", "(D) 40"],
+          ans: "A"
+        },
+        {
+          no: 8,
+          q: "正常人每天從早到晚由食物中所攝取的水分，部分會從皮膚蒸發。假設每蒸發1公克的水分，水會吸收500卡的熱量。玲芳某日攝取2000毫升水分，由皮膚蒸發了1400毫升，請問他當日由皮膚散失多少卡熱量？",
+          opts: ["(A) 100000", "(B) 70000", "(C) 300000", "(D) 700000"],
+          ans: "D"
+        },
+        {
+          no: 10,
+          q: "至偉將一杯500 c.c.、5℃的冰水從冰箱中拿出置於桌面，一小時後冰水的溫度變為15℃，請問冰水總共吸收多少熱量？（不計水分散失）",
+          opts: ["(A) 5000 卡", "(B) 10000 卡", "(C) 15000 卡", "(D) 20000 卡"],
+          ans: "A"
+        },
+        {
+          no: 12,
+          q: "冷、熱水混合時，若熱水的熱量變化為500卡，則冷水熱量的變化最不可能為多少卡？",
+          opts: ["(A) 600", "(B) 500", "(C) 400", "(D) 300"],
+          ans: "A"
+        },
+        {
+          no: 18,
+          q: "至偉將一杯500毫升、5℃的冰水從冰箱中拿出置於桌面，一小時後冰水的溫度變為15℃，請問冰水總共吸收多少熱量？（不計水分散失）",
+          opts: ["(A) 5000 卡", "(B) 10000 卡", "(C) 15000 卡", "(D) 20000 卡"],
+          ans: "A"
+        },
+        {
+          no: 19,
+          q: "爸爸製作手工藝品時，想使20公克的金屬片（比熱為0.15卡／公克·℃）溫度上升10℃，若不考慮熱量散失，須提供該金屬片多少卡熱量？",
+          opts: ["(A) 30", "(B) 60", "(C) 120", "(D) 200"],
+          ans: "A"
+        },
+        {
+          no: 22,
+          q: "甲、乙、丙三物體質量相等，比熱分別為0.2、0.5、1.0 cal/(g·℃)，若欲使三物體升高相同的溫度，則所需的熱量由多至少的順序為何？",
+          opts: ["(A) 甲＞乙＞丙", "(B) 甲＞丙＞乙", "(C) 乙＞丙＞甲", "(D) 丙＞乙＞甲"],
+          ans: "D"
+        },
+        {
+          no: 24,
+          q: "加熱100公克的水，使水溫由25℃升高至95℃，需多少卡熱量？",
+          opts: ["(A) 4000", "(B) 5000", "(C) 6000", "(D) 7000"],
+          ans: "D"
+        },
+        {
+          no: 25,
+          q: "10℃、2.4公升的水，若吸收4800卡的熱量，則溫度將變為多少℃？",
+          opts: ["(A) 2", "(B) 12", "(C) 20", "(D) 30"],
+          ans: "B"
+        },
+        {
+          no: 26,
+          q: "小明將一杯500毫升、30℃的開水放入冰箱中冷凍，2小時後他將開水拿出，發現開水的溫度變成10℃，請問開水總共放出多少熱量？（不計水分散失）",
+          opts: ["(A) 5000 卡", "(B) 10000 卡", "(C) 15000 卡", "(D) 20000 卡"],
+          ans: "B"
+        },
+        {
+          no: 50,
+          q: "在1大氣壓下，一純物質的熔點為－117℃、沸點為78℃，則在100℃時，此物質的狀態為下列何者？",
+          opts: ["(A) 固態", "(B) 液態", "(C) 氣態", "(D) 固、液態共存"],
+          ans: "C"
+        },
+        {
+          no: 51,
+          q: "要使100公克的水由20℃加熱到沸騰需吸收熱量多少卡？",
+          opts: ["(A) 200", "(B) 800", "(C) 2000", "(D) 8000"],
+          ans: "D"
+        },
+        {
+          no: 55,
+          q: "相同質量的甲、乙兩物體，若甲物體比熱為乙物體的2倍，吸收等量的熱量後，甲所增高的溫度為乙多少倍？",
+          opts: ["(A) 1/4", "(B) 1/2", "(C) 1", "(D) 2"],
+          ans: "B"
+        },
+        {
+          no: 57,
+          q: "一杯50公克的水吸熱後，溫度由25℃上升至50℃，則該杯水吸熱多少卡？（假設無熱量散失）",
+          opts: ["(A) 2 卡", "(B) 25 卡", "(C) 50 卡", "(D) 1250 卡"],
+          ans: "D"
+        },
+        {
+          no: 59,
+          q: "兩物質質量相等，比熱的比為1：3，所吸收熱量的比為1：2，則升高溫度的比為何？",
+          opts: ["(A) 1：3", "(B) 7：2", "(C) 3：2", "(D) 1：1"],
+          ans: "C"
+        },
+        {
+          no: 60,
+          q: "有甲、乙、丙三個物體，當甲和乙接觸時，熱量由乙流向甲，當乙和丙接觸時，熱量由丙流向乙，則下列敘述何者正確？",
+          opts: ["(A) 若將甲和丙接觸，則熱量必由丙流向甲", "(B) 甲物體的溫度一定比丙物體高", "(C) 甲物體的比熱一定比丙物體小", "(D) 甲物體所含的熱量一定比丙物體少"],
+          ans: "A"
+        },
+        {
+          no: 61,
+          q: "A、B兩物質質量相等，吸收相同熱量時，升高的溫度比是4：3，若B物質為水，則A物質的比熱為多少卡／（公克·℃）？",
+          opts: ["(A) 0.5", "(B) 0.75", "(C) 0.85", "(D) 1"],
+          ans: "B"
+        },
+        {
+          no: 62,
+          q: "小美總共吃進熱量390大卡的食物，請問這些熱量可以使多少公斤的水從0℃上升至50℃？",
+          opts: ["(A) 3.1", "(B) 3.85", "(C) 6.2", "(D) 7.8"],
+          ans: "D"
+        },
+        {
+          no: 73,
+          q: "A物體的體積是B物體體積的3倍，A物體的密度為B物體密度的1/3，今供給相同的熱量之後，其升高的溫度比為4：1，則A、B兩物體比熱的比值為何？",
+          opts: ["(A) 1/4", "(B) 3", "(C) 4", "(D) 36"],
+          ans: "A"
+        },
+        {
+          no: 74,
+          q: "餐廳提供了一壺10℃、1.2公升的冷開水，當開水溫度上升到12℃時，請問開水從空氣中吸收多少卡的熱量？",
+          opts: ["(A) 1.2", "(B) 1200", "(C) 2.4", "(D) 2400"],
+          ans: "D"
+        },
+        {
+          no: 75,
+          q: "甲、乙兩相同質量的物體，甲物體的比熱為乙物體的兩倍，若吸收等量的熱量後，甲物體上升的溫度為乙物體的多少倍？",
+          opts: ["(A) 2", "(B) 3", "(C) 4", "(D) 1/2"],
+          ans: "D"
+        },
+        {
+          no: 77,
+          q: "小明須調配一杯溫熱水來服用感冒藥，他將兩種不同溫度的水混合：30℃、60公克的溫水，及80℃、40公克的熱水。若混合過程中沒有熱量散失，則最後的水溫最接近多少℃？",
+          opts: ["(A) 55", "(B) 50", "(C) 40", "(D) 35"],
+          ans: "B"
+        },
+        {
+          no: 78,
+          q: "阿平將10℃及60℃的冷、熱水混合之後，不可能出現哪一種水溫？",
+          opts: ["(A) 20℃", "(B) 40℃", "(C) 50℃", "(D) 65℃"],
+          ans: "D"
+        },
+        {
+          no: 79,
+          q: "將比熱0.3卡／（公克·℃）、質量100公克，溫度為20℃的物體投入80克、40℃的水中，假設過程中沒有熱量散失，則當達成熱平衡時，此物體的溫度最接近多少℃？",
+          opts: ["(A) 26", "(B) 29", "(C) 34.5", "(D) 47"],
+          ans: "C"
+        },
+        {
+          no: 80,
+          q: "使1公克的水溫度上升1℃，所需要吸收的熱量為1卡，如果50公克的水吸熱後，溫度由25℃上升至50℃，則再提供750卡的熱量，可以使水溫上升至多少℃？（不計熱量散失）",
+          opts: ["(A) 40", "(B) 60", "(C) 65", "(D) 75"],
+          ans: "C"
+        },
+        {
+          no: 83,
+          q: "小軒的哥哥在金屬工藝課中使用加熱器加熱一塊質量100g的鐵塊，希望使其溫度上升100℃。已知鐵的比熱為0.15 cal/g ℃、該加熱器每秒可提供50 cal的熱量，且過程中不考慮熱量散失，則需要加熱多久？",
+          opts: ["(A) 15 秒", "(B) 30 秒", "(C) 60 秒", "(D) 200 秒"],
+          ans: "B"
+        },
+        {
+          no: 85,
+          q: "等質量之銅球（比熱為0.09卡／（公克·℃）、密度為9公克／立方公分）及鐵球（比熱為0.12卡／（公克·℃）、密度為8.1公克／立方公分）分別獲得相同的熱量，則銅球與鐵球溫度升高之比為何？",
+          opts: ["(A) 5：6", "(B) 6：5", "(C) 4：3", "(D) 9：10"],
+          ans: "C"
+        },
+        {
+          no: 87,
+          q: "小偉加熱100公克的水，若熱源穩定供熱，每隔2分鐘測水溫度一次，得溫度與時間之數據如表，請問自第2分鐘至第6分鐘內水吸收多少熱量？",
+          table: {
+            headers: ["時間（分）", "0", "2", "4", "6", "8", "10"],
+            rows: [
+              ["溫度（℃）", "20", "22", "25", "27", "30", "33"]
+            ]
+          },
+          opts: ["(A) 500 卡", "(B) 600 卡", "(C) 700 卡", "(D) 800 卡"],
+          ans: "A"
+        },
+        {
+          no: 88,
+          q: "已知燃燒1公克的脂肪可放出9大卡的熱量，如果燃燒2公克的脂肪，所放出的熱量全被900毫升、20℃的水吸收，則水溫上升至多少℃？",
+          opts: ["(A) 30", "(B) 40", "(C) 50", "(D) 60"],
+          ans: "B"
+        },
+        {
+          no: 91,
+          q: "三支條件均相同的甲、乙、丙試管中，分別盛有10公克、10℃，20公克、20℃，30公克、30℃的純水，同時以發熱率同為每分鐘120卡的瓦斯爐分別均勻加熱，若不計熱量散失，何者水溫最先到達60℃？",
+          opts: ["(A) 甲管", "(B) 乙管", "(C) 丙管", "(D) 同時到達"],
+          ans: "C"
+        },
+        {
+          no: 93,
+          q: "已知調製某飲品的理想水溫為45℃，則25℃、50公克的水，必須加入65℃的熱水多少公克，才會達到飲料的理想水溫？（不計熱量散失）",
+          opts: ["(A) 50", "(B) 60", "(C) 70", "(D) 80"],
+          ans: "A"
+        },
+        {
+          no: 96,
+          q: "已知氮氣的沸點為－195.8℃，氧氣的沸點為－182.5℃，若將－200℃的液態空氣逐漸加熱，則氮氣與氧氣何者會先沸騰？",
+          opts: ["(A) 氮氣", "(B) 氧氣", "(C) 同時沸騰", "(D) 無法判斷"],
+          ans: "A"
+        },
+        {
+          no: 101,
+          q: "煌仁從球場回來，就在空杯子放入幾顆冰塊，再把杯子放到冷藏室，當煌仁洗完澡之後，從冰箱拿出杯子時，冰塊還沒完全熔化，此時杯內水的溫度應為多少℃？（冰箱冷凍庫的溫度是－5℃、冷藏室是5℃、當時的室溫是28℃）",
+          opts: ["(A) －5", "(B) 0", "(C) 5", "(D) 28"],
+          ans: "B"
+        },
+        {
+          no: 128,
+          q: "至偉想喝咖啡，需先將25℃、400公克的水煮沸，若瓦斯爐每分鐘供熱12000卡，預估幾分鐘後才能沖泡咖啡？（不計熱量散失）",
+          opts: ["(A) 1.5", "(B) 2", "(C) 2.5", "(D) 3"],
+          ans: "C"
+        },
+        {
+          no: 129,
+          q: "將等質量且初溫皆為100℃的四種金屬，分別投入100毫升、20℃的水中，已知四種金屬的比熱如表，則當達熱平衡時，水溫最低者為投入哪一種金屬的水？",
+          table: {
+            headers: ["金屬", "銀", "銅", "鋁", "鐵"],
+            rows: [
+              ["比熱（cal/g·℃）", "0.056", "0.093", "0.2173", "0.107"]
+            ]
+          },
+          opts: ["(A) 銀", "(B) 銅", "(C) 鋁", "(D) 鐵"],
+          ans: "A"
+        },
+        {
+          no: 130,
+          q: "相同體積的甲、乙兩物體，比熱分別為0.03卡／（公克·℃）和0.09卡／（公克·℃），密度比3：5，欲使兩物體升高相同的溫度，則甲、乙所需的熱量比為何？",
+          opts: ["(A) 1：3", "(B) 1：5", "(C) 3：1", "(D) 5：1"],
+          ans: "A"
+        },
+        {
+          no: 132,
+          q: "用比熱為0.030卡／（公克·℃）的甲金屬和比熱為0.050卡／（公克·℃）的乙金屬，製成比熱為0.038卡／（公克·℃）的合金，則兩金屬混合時的質量甲：乙為何？",
+          opts: ["(A) 2：1", "(B) 3：1", "(C) 3：2", "(D) 2：3"],
+          ans: "C"
+        },
+        {
+          no: 134,
+          q: "某溫標訂水的冰點為110°Y、水的沸點為310°Y，則使1公克水升高1°Y所需的熱量為何？",
+          opts: ["(A) 2 卡", "(B) 1 卡", "(C) 0.5 卡", "(D) 0.25 卡"],
+          ans: "C"
+        }
+      ],
+
+      // 【困難】飛碟題目：關係圖判讀、實驗數據與綜合推理
+      ufo: [
+        {
+          no: 14,
+          q: "以相同的燒杯盛裝質量及初溫皆相同的「水」、「油」和「沙」，用同一熱源同時加熱，加熱5分鐘後，測得水溫100℃、油溫300℃、沙溫600℃，則何者比熱最小？",
+          svg: `<svg width="240" height="72" viewBox="0 0 240 72"><rect x="15" y="18" width="44" height="40" rx="4" fill="none" stroke="#38bdf8" stroke-width="2"/><path d="M16 32 Q37 28 58 32 L58 57 L16 57 Z" fill="rgba(56,189,248,0.35)"/><text x="37" y="49" fill="#e0f2fe" font-size="11" text-anchor="middle">水</text><rect x="98" y="18" width="44" height="40" rx="4" fill="none" stroke="#fbbf24" stroke-width="2"/><path d="M99 30 Q120 34 141 30 L141 57 L99 57 Z" fill="rgba(251,191,36,0.35)"/><text x="120" y="49" fill="#fef3c7" font-size="11" text-anchor="middle">油</text><rect x="181" y="18" width="44" height="40" rx="4" fill="none" stroke="#fb923c" stroke-width="2"/><path d="M182 34 L224 34 L224 57 L182 57 Z" fill="rgba(251,146,60,0.4)"/><text x="203" y="49" fill="#ffedd5" font-size="11" text-anchor="middle">沙</text><text x="120" y="70" fill="#94a3b8" font-size="10" text-anchor="middle">相同質量與初溫 · 同一熱源加熱 5 分鐘</text></svg>`,
+          opts: ["(A) 水", "(B) 油", "(C) 沙", "(D) 三者比熱相同"],
+          ans: "C"
+        },
+        {
+          no: 15,
+          q: "以相同的穩定熱源分別加熱質量為100公克的水與A物體，溫度變化如附表所示，若熱能皆被完全吸收，請問20分鐘後，A物體吸收多少卡的熱量？",
+          table: {
+            headers: ["加熱時間（分）", "0", "5", "10", "15", "20"],
+            rows: [
+              ["100 公克水", "25℃", "30℃", "35℃", "40℃", "45℃"],
+              ["100 公克 A 物體", "25℃", "35℃", "45℃", "55℃", "65℃"]
+            ]
+          },
+          opts: ["(A) 2000", "(B) 4000", "(C) 6000", "(D) 無法計算"],
+          ans: "A"
+        },
+        {
+          no: 27,
+          q: "－10℃、25公克的冰塊放在燒杯中加熱，加熱過程中溫度與加熱時間關係如附圖所示，則哪一時段中冰與水共存？",
+          svg: `<svg width="230" height="92" viewBox="0 0 230 92"><line x1="36" y1="10" x2="36" y2="76" stroke="#cbd5e1" stroke-width="1.5"/><line x1="36" y1="54" x2="215" y2="54" stroke="#cbd5e1" stroke-width="1.5"/><polyline points="36,72 65,54 115,54 165,24 195,14" fill="none" stroke="#38bdf8" stroke-width="2.2"/><text x="12" y="20" fill="#e2e8f0" font-size="10">溫度</text><text x="24" y="57" fill="#fde68a" font-size="10">0</text><text x="8" y="74" fill="#94a3b8" font-size="10">-10</text><text x="62" y="67" fill="#bae6fd" font-size="10">t1</text><text x="112" y="67" fill="#bae6fd" font-size="10">t2</text><text x="162" y="67" fill="#bae6fd" font-size="10">t3</text><text x="190" y="67" fill="#bae6fd" font-size="10">t4</text><text x="175" y="86" fill="#cbd5e1" font-size="10">加熱時間</text></svg>`,
+          opts: ["(A) 0～t1", "(B) t1～t2", "(C) t2～t3", "(D) t3～t4"],
+          ans: "B"
+        },
+        {
+          no: 32,
+          q: "以相同熱源加熱相同質量的甲、乙、丙三種固體物質，可得如附圖的關係圖。則熔點最低者為何？",
+          svg: `<svg width="230" height="90" viewBox="0 0 230 90"><line x1="36" y1="10" x2="36" y2="74" stroke="#cbd5e1" stroke-width="1.5"/><line x1="36" y1="74" x2="215" y2="74" stroke="#cbd5e1" stroke-width="1.5"/><polyline points="36,70 55,24 105,24 130,12" fill="none" stroke="#fb7185" stroke-width="2"/><polyline points="36,70 72,44 132,44 158,28" fill="none" stroke="#34d399" stroke-width="2"/><polyline points="36,70 90,62 155,62 185,46" fill="none" stroke="#38bdf8" stroke-width="2"/><text x="58" y="20" fill="#fda4af" font-size="10">甲</text><text x="76" y="40" fill="#6ee7b7" font-size="10">乙</text><text x="95" y="58" fill="#7dd3fc" font-size="10">丙</text><text x="10" y="20" fill="#e2e8f0" font-size="10">溫度</text><text x="175" y="86" fill="#cbd5e1" font-size="10">時間</text></svg>`,
+          opts: ["(A) 甲", "(B) 乙", "(C) 丙", "(D) 三者的熔點相同"],
+          ans: "C"
+        },
+        {
+          no: 49,
+          q: "丁丁將甲物質放在一絕熱良好的容器內，以穩定熱源加熱此物質，測得物質溫度與時間之關係如附圖所示，則圖中「45℃」表示下列何者？",
+          svg: `<svg width="230" height="95" viewBox="0 0 230 95"><line x1="42" y1="10" x2="42" y2="76" stroke="#cbd5e1" stroke-width="1.5"/><line x1="42" y1="76" x2="215" y2="76" stroke="#cbd5e1" stroke-width="1.5"/><polyline points="42,68 78,42 138,42 162,18" fill="none" stroke="#fbbf24" stroke-width="2.2"/><line x1="42" y1="42" x2="138" y2="42" stroke="#94a3b8" stroke-dasharray="3,3"/><text x="12" y="45" fill="#fde68a" font-size="10">45℃</text><text x="12" y="22" fill="#e2e8f0" font-size="10">75℃</text><text x="75" y="88" fill="#cbd5e1" font-size="10">2</text><text x="135" y="88" fill="#cbd5e1" font-size="10">6</text><text x="160" y="88" fill="#cbd5e1" font-size="10">7 (分)</text></svg>`,
+          opts: ["(A) 甲物質的初溫", "(B) 甲物質的沸點", "(C) 甲物質的末溫", "(D) 甲物質的熔點"],
+          ans: "D"
+        },
+        {
+          no: 58,
+          q: "附圖中，四杯水的質量和初溫都不同，若同樣加熱到沸騰，則哪一杯水吸收的熱量最多？\n（甲：2kg, 20℃；乙：3kg, 30℃；丙：1kg, 10℃；丁：4kg, 50℃）",
+          table: {
+            headers: ["杯號", "甲", "乙", "丙", "丁"],
+            rows: [
+              ["質量", "2 kg", "3 kg", "1 kg", "4 kg"],
+              ["初溫", "20℃", "30℃", "10℃", "50℃"]
+            ]
+          },
+          opts: ["(A) 甲", "(B) 乙", "(C) 丙", "(D) 丁"],
+          ans: "B"
+        },
+        {
+          no: 64,
+          q: "以同一穩定的熱源分別加熱質量M1與M2公克的水，得到溫度變化與加熱時間的關係圖如附圖所示，則質量M1、M2的大小關係為何？",
+          svg: `<svg width="230" height="92" viewBox="0 0 230 92"><line x1="44" y1="10" x2="44" y2="74" stroke="#cbd5e1" stroke-width="1.5"/><line x1="44" y1="74" x2="215" y2="74" stroke="#cbd5e1" stroke-width="1.5"/><line x1="44" y1="74" x2="130" y2="16" stroke="#fb7185" stroke-width="2.2"/><line x1="44" y1="74" x2="185" y2="28" stroke="#38bdf8" stroke-width="2.2"/><text x="134" y="18" fill="#fda4af" font-size="10">M1</text><text x="188" y="30" fill="#7dd3fc" font-size="10">M2</text><text x="6" y="24" fill="#e2e8f0" font-size="10">溫度變化</text><text x="150" y="87" fill="#cbd5e1" font-size="10">加熱時間（分）</text></svg>`,
+          opts: ["(A) M1＞M2", "(B) M2＞M1", "(C) M1＝M2", "(D) 資料不足，無法判定"],
+          ans: "B"
+        },
+        {
+          no: 69,
+          q: "莉津以相同的熱源加熱相同質量的油與水，測得溫度與加熱時間的關係如附圖所示，則下列相關的敘述何者正確？",
+          svg: `<svg width="230" height="92" viewBox="0 0 230 92"><line x1="38" y1="10" x2="38" y2="74" stroke="#cbd5e1" stroke-width="1.5"/><line x1="38" y1="74" x2="215" y2="74" stroke="#cbd5e1" stroke-width="1.5"/><polyline points="38,66 130,14" fill="none" stroke="#fbbf24" stroke-width="2.2"/><polyline points="38,66 185,36" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-dasharray="4,2"/><text x="134" y="16" fill="#fde68a" font-size="10">油</text><text x="188" y="38" fill="#7dd3fc" font-size="10">水</text><text x="8" y="22" fill="#e2e8f0" font-size="10">溫度</text><text x="145" y="87" fill="#cbd5e1" font-size="10">加熱時間（分）</text></svg>`,
+          opts: ["(A) 油的溫度上升比水快，是因為水吸熱較多", "(B) 若升高相同的溫度，則水吸收的熱量比油多", "(C) 水的溫度上升比油慢，是因為水吸熱較少", "(D) 若兩者加熱的時間相同，則溫度的變化也會相同"],
+          ans: "B"
+        },
+        {
+          no: 71,
+          q: "加熱不同質量的水，若加熱時間相等，則其溫度變化（ΔT）與水的質量（M）的關係圖形為下列何者？",
+          opts: ["(A) 正比斜直線向上", "(B) 反比雙曲線下降", "(C) 水平直線", "(D) 二次曲線向上"],
+          ans: "B"
+        },
+        {
+          no: 72,
+          q: "取1000公克、20℃的甲液體裝在燒杯內，以穩定熱源加熱，其溫度與加熱時間的關係如附圖。若熱源每分鐘提供3000卡，且熱量無散失，則甲液體的比熱為多少卡／（公克·℃）？",
+          svg: `<svg width="230" height="92" viewBox="0 0 230 92"><line x1="38" y1="10" x2="38" y2="74" stroke="#cbd5e1" stroke-width="1.5"/><line x1="38" y1="74" x2="215" y2="74" stroke="#cbd5e1" stroke-width="1.5"/><polyline points="38,56 150,20" fill="none" stroke="#34d399" stroke-width="2.2"/><text x="10" y="59" fill="#cbd5e1" font-size="10">20</text><text x="10" y="23" fill="#fde68a" font-size="10">50</text><text x="145" y="87" fill="#cbd5e1" font-size="10">10分</text></svg>`,
+          opts: ["(A) 1.0", "(B) 1.2", "(C) 1.8", "(D) 2.4"],
+          ans: "A"
+        },
+        {
+          no: 76,
+          q: "以60℃的熱水30公克與未知質量、溫度為20℃的冷水混合，其溫度與時間的關係如附圖所示，若混合過程無熱量散失，則冷水的質量為多少公克？（平衡溫度約為30℃，加熱混合曲線於第4分鐘達平衡）",
+          svg: `<svg width="230" height="92" viewBox="0 0 230 92"><line x1="38" y1="10" x2="38" y2="74" stroke="#cbd5e1" stroke-width="1.5"/><line x1="38" y1="74" x2="215" y2="74" stroke="#cbd5e1" stroke-width="1.5"/><polyline points="38,16 95,48 200,48" fill="none" stroke="#fb7185" stroke-width="2"/><polyline points="38,62 95,48" fill="none" stroke="#38bdf8" stroke-width="2"/><text x="8" y="19" fill="#fda4af" font-size="10">60</text><text x="8" y="51" fill="#fde68a" font-size="10">30</text><text x="8" y="65" fill="#7dd3fc" font-size="10">20</text><text x="92" y="87" fill="#cbd5e1" font-size="10">4分</text></svg>`,
+          opts: ["(A) 5", "(B) 10", "(C) 15", "(D) 20"],
+          ans: "D"
+        },
+        {
+          no: 84,
+          q: "在燒杯內裝入220g、23℃的水，再自冷凍庫中取出100克的鋁塊放入水中（鋁的比熱為0.22cal/(g·℃)），測量放入鋁塊後水溫對時間的關係如附圖，請問水放出的熱量為多少卡？（水溫由23℃降至20℃）",
+          opts: ["(A) 600", "(B) 660", "(C) 720", "(D) 780"],
+          ans: "B"
+        },
+        {
+          no: 86,
+          q: "以穩定熱源依次加熱M1公克及M2公克的水，得水溫變化及加熱時間關係如附圖所示，則水的質量大小為何？（圖中相同溫度變化下，M2所需加熱時間較長）",
+          svg: `<svg width="230" height="92" viewBox="0 0 230 92"><line x1="42" y1="10" x2="42" y2="74" stroke="#cbd5e1" stroke-width="1.5"/><line x1="42" y1="74" x2="215" y2="74" stroke="#cbd5e1" stroke-width="1.5"/><line x1="42" y1="74" x2="115" y2="18" stroke="#38bdf8" stroke-width="2"/><line x1="42" y1="74" x2="175" y2="18" stroke="#c084fc" stroke-width="2"/><text x="118" y="20" fill="#7dd3fc" font-size="10">M1</text><text x="178" y="20" fill="#e9d5ff" font-size="10">M2</text><text x="125" y="87" fill="#cbd5e1" font-size="10">溫度變化</text></svg>`,
+          opts: ["(A) M1＞M2", "(B) M2＞M1", "(C) M1＝M2", "(D) 無法比較"],
+          ans: "B"
+        },
+        {
+          no: 92,
+          q: "某生以燒杯盛水，在發熱量均勻的火爐上加熱，測得溫度與加熱時間的關係如附圖所示，則加熱多少分鐘後水開始沸騰？（0分25℃、4分30℃，每分鐘升1.25℃）",
+          opts: ["(A) 10", "(B) 20", "(C) 25", "(D) 30"],
+          ans: "D"
+        },
+        {
+          no: 97,
+          q: "下列何圖表示純物質在熔化過程中，溫度與時間之關係曲線？",
+          opts: ["(A) 溫度上升→持平→再上升的階梯狀曲線", "(B) 溫度持續直線上升", "(C) 溫度上升→持平→下降", "(D) 溫度持續下降"],
+          ans: "A"
+        },
+        {
+          no: 98,
+          q: "已知銅球未加熱時可通過銅環，今有四組相同的銅球和銅環，進行如附表的處理，則哪一組的處理方式可使銅球最不易通過銅環？",
+          table: {
+            headers: ["組別", "甲", "乙", "丙", "丁"],
+            rows: [
+              ["銅球", "冷卻", "冷卻", "加熱", "加熱"],
+              ["銅環", "冷卻", "加熱", "冷卻", "加熱"]
+            ]
+          },
+          opts: ["(A) 甲", "(B) 乙", "(C) 丙", "(D) 丁"],
+          ans: "C"
+        },
+        {
+          no: 100,
+          q: "如附圖為某固體的熔化曲線，由圖判斷，下列敘述何者正確？（0～2分升溫至40℃、2～6分維持40℃固液共存、6～8分升溫至60℃）",
+          svg: `<svg width="230" height="92" viewBox="0 0 230 92"><line x1="38" y1="10" x2="38" y2="74" stroke="#cbd5e1" stroke-width="1.5"/><line x1="38" y1="74" x2="215" y2="74" stroke="#cbd5e1" stroke-width="1.5"/><polyline points="38,68 78,42 158,42 198,18" fill="none" stroke="#38bdf8" stroke-width="2.2"/><text x="8" y="45" fill="#fde68a" font-size="10">40℃</text><text x="8" y="21" fill="#bae6fd" font-size="10">60℃</text><text x="75" y="87" fill="#cbd5e1" font-size="10">2分</text><text x="152" y="87" fill="#cbd5e1" font-size="10">6分</text><text x="190" y="87" fill="#cbd5e1" font-size="10">8分</text></svg>`,
+          opts: ["(A) 此物體的熔點為40℃", "(B) 此物體的沸點為60℃", "(C) 從開始加熱到完全熔化需3600卡", "(D) 此物體液態時的比熱為0.54 cal/(g·℃)"],
+          ans: "A"
+        },
+        {
+          no: 110,
+          q: "如附圖，將甲、乙金屬的複合金屬片左端固定，加熱後右端向上彎曲，則甲、乙金屬的熱膨脹程度為何？（上方為甲、下方為乙，向上彎曲表示上方膨脹較大）",
+          svg: `<svg width="230" height="74" viewBox="0 0 230 74"><rect x="24" y="20" width="12" height="40" fill="#64748b"/><path d="M36 32 Q120 14 205 22" fill="none" stroke="#fb7185" stroke-width="4"/><path d="M36 36 Q120 18 205 26" fill="none" stroke="#38bdf8" stroke-width="4"/><text x="120" y="13" fill="#fda4af" font-size="10">甲（上）</text><text x="120" y="42" fill="#7dd3fc" font-size="10">乙（下）</text></svg>`,
+          opts: ["(A) 甲＝乙", "(B) 甲＜乙", "(C) 甲＞乙", "(D) 無法確定"],
+          ans: "C"
+        },
+        {
+          no: 116,
+          q: "附圖為水三態變化時的粒子示意圖，則下列敘述何者正確？（甲：排列緊密整齊固體；乙：排列鬆散自由氣體；丙：排列緊密但可流動液體）",
+          opts: ["(A) 在狀態甲時，其體積和形狀不隨容器改變", "(B) 狀態乙是水蒸氣", "(C) 蒸發是由狀態丙轉變成狀態乙的現象", "(D) 由狀態甲轉變成狀態丙時，需放出熱量"],
+          ans: "D"
+        },
+        {
+          no: 119,
+          q: "以相同熱源加熱相同質量的甲、乙、丙三種固體物質，可得如附圖的關係圖。則固態狀態下比熱最小的物質為何？（斜率最大、溫度上升最快者比熱最小）",
+          svg: `<svg width="230" height="90" viewBox="0 0 230 90"><line x1="36" y1="10" x2="36" y2="74" stroke="#cbd5e1" stroke-width="1.5"/><line x1="36" y1="74" x2="215" y2="74" stroke="#cbd5e1" stroke-width="1.5"/><polyline points="36,70 62,24 102,24 126,12" fill="none" stroke="#fb7185" stroke-width="2"/><polyline points="36,70 84,44 134,44 162,28" fill="none" stroke="#34d399" stroke-width="2"/><polyline points="36,70 106,62 158,62 188,46" fill="none" stroke="#38bdf8" stroke-width="2"/><text x="65" y="20" fill="#fda4af" font-size="10">甲</text><text x="88" y="40" fill="#6ee7b7" font-size="10">乙</text><text x="110" y="58" fill="#7dd3fc" font-size="10">丙</text></svg>`,
+          opts: ["(A) 甲", "(B) 乙", "(C) 丙", "(D) 三者的比熱皆相同"],
+          ans: "A"
+        },
+        {
+          no: 120,
+          q: "將100公克、10℃的某固態物質，在一穩定熱源上加熱，其溫度與加熱時間的關係如附圖所示，則下列敘述何者錯誤？（0～10分升溫至40℃、10～40分維持40℃固液共存、40～60分升溫至60℃）",
+          svg: `<svg width="230" height="92" viewBox="0 0 230 92"><line x1="38" y1="10" x2="38" y2="74" stroke="#cbd5e1" stroke-width="1.5"/><line x1="38" y1="74" x2="215" y2="74" stroke="#cbd5e1" stroke-width="1.5"/><polyline points="38,64 78,40 158,40 198,18" fill="none" stroke="#38bdf8" stroke-width="2.2"/><text x="8" y="43" fill="#fde68a" font-size="10">40℃</text><text x="8" y="21" fill="#bae6fd" font-size="10">60℃</text><text x="72" y="87" fill="#cbd5e1" font-size="10">10分</text><text x="150" y="87" fill="#cbd5e1" font-size="10">40分</text><text x="190" y="87" fill="#cbd5e1" font-size="10">60分</text></svg>`,
+          opts: ["(A) 0～9分鐘為固態", "(B) 11～39分鐘固液共存", "(C) 41～59分鐘為液態", "(D) 加熱到第50分鐘時，此物質達沸點"],
+          ans: "D"
+        },
+        {
+          no: 123,
+          q: "甲、乙兩種液體的質量比為3：1、比熱比為1：4，同時在發熱量均勻的火爐上加熱，若加熱前甲、乙的溫度相同，則其繪製而成的加熱時間與溫度變化的關係圖，應為下列何者？（熱容量比3×1 : 1×4 = 3 : 4，甲升溫較快）",
+          opts: ["(A) 甲的溫度上升斜率大於乙", "(B) 乙的溫度上升斜率大於甲", "(C) 兩者斜率相同", "(D) 兩者皆為水平線"],
+          ans: "A"
+        },
+        {
+          no: 124,
+          q: "同質量、50℃的甲、乙兩金屬比熱分別為0.2、0.4卡／（公克·℃），同時投入同一杯沸水中，一段時間後達熱平衡，若甲、乙在溫度上升期間內，單位時間所獲得的熱量相同，且水皆維持沸騰狀態，則甲、乙的溫度（T）與時間（t）的關係圖應為下列何者？",
+          opts: ["(A) 甲上升較快且先達100℃", "(B) 乙上升較快且先達100℃", "(C) 兩者同時達100℃但斜率不同", "(D) 兩者溫度曲線完全重疊"],
+          ans: "A"
+        },
+        {
+          no: 125,
+          q: "某生用一穩定熱源做測定比熱的實驗，他取水及某液體各100公克分別加熱，其溫度與時間的關係如附圖。若某液體和水在同一時間內吸收相同的熱量，則某液體之比熱約為多少卡／（公克·℃）？（加熱5分：水由10℃升至16℃即ΔT=6℃；某液體由10℃升至20℃即ΔT=10℃）",
+          opts: ["(A) 0.63", "(B) 0.80", "(C) 1.24", "(D) 1.60"],
+          ans: "A"
+        },
+        {
+          no: 126,
+          q: "如附圖，將甲、乙兩塊質量、比熱、溫度均不同的金屬塊放入裝水的燒杯中，若熱量散失不計，則當兩杯都達成熱平衡時，何者甲的平衡溫度較高？為多少℃？（燒杯一：甲100g,50℃投入1000g,20℃比熱0.2；燒杯二：乙150g,40℃投入750g,25℃比熱0.1）",
+          opts: ["(A) 燒杯一、35", "(B) 燒杯一、30", "(C) 燒杯二、35", "(D) 燒杯二、30"],
+          ans: "C"
+        },
+        {
+          no: 127,
+          q: "小明與小華使用相同火力的火爐，加熱兩杯甲、乙不同的飲品。已知兩杯飲品的質量比為2：1、比熱比為1：2，且加熱前甲的溫度較乙高。兩者的「溫度－加熱時間」關係圖應為下列何者？（熱容量比2×1 : 1×2 = 1 : 1，兩線平行且甲起點較高）",
+          opts: ["(A) 兩條平行斜直線，甲起點高於乙", "(B) 兩條平行斜直線，乙起點高於甲", "(C) 甲斜率較大且起點較高", "(D) 乙斜率較大且起點較高"],
+          ans: "A"
+        },
+        {
+          no: 131,
+          q: "小偉取相同的兩個燒杯A、B，盛裝不同質量的水後，以穩定熱源加熱，測得水溫變化與加熱時間的關係如附圖所示，則A杯水的質量為B杯水的多少倍？（加熱4分：A升溫15℃、B升溫5℃，ΔT比為3：1，故質量比為1：3即1/3倍）",
+          opts: ["(A) 1/3 倍", "(B) 2 倍", "(C) 1/2 倍", "(D) 3 倍"],
+          ans: "A"
+        },
+        {
+          no: 133,
+          q: "美玲以穩定的熱源加熱燒杯中20℃、100公克的水，測得水溫與加熱時間的關係如附圖中曲線(a)。如果將20℃、100公克的鋁塊丟入20℃、100公克的水中以相同熱源加熱，其水溫與加熱時間的關係如附圖中曲線(b)，則鋁塊與水的比熱比為何？（總熱容量比約為1.22 : 1，鋁比熱約0.22，與水比1的比值約1：5）",
+          opts: ["(A) 1：2", "(B) 2：1", "(C) 1：5", "(D) 5：1"],
+          ans: "C"
+        },
+        {
+          no: 136,
+          q: "將200公克、10℃的某固體，在一個每分鐘提供90卡的熱源上加熱，其溫度與加熱時間的關係圖，如附圖所示，則下列敘述何者錯誤？（0～10分升溫至40℃、10～60分維持40℃固液共存、60分後升溫至60℃）",
+          opts: ["(A) 此物體的熔點為40℃", "(B) 此物體的沸點為70℃", "(C) 此物體在固液共存時共吸收4500卡的熱量", "(D) 此物體固態時的比熱為0.12 cal/(g·℃)"],
+          ans: "B"
+        },
+        {
+          no: 138,
+          q: "將250公克、10℃的某固體，在一個每分鐘提供100卡的熱源上加熱，其溫度與加熱時間的關係圖，如附圖所示，則下列敘述何者正確？（0～10分升溫至30℃、10～60分維持30℃、60～80分升溫至50℃）",
+          opts: ["(A) 此物體固態時的比熱為0.2 cal/(g·℃)", "(B) 此物體固態時的比熱為0.4 cal/(g·℃)", "(C) 此物體液態時的比熱為0.2 cal/(g·℃)", "(D) 此物體液態時的比熱為0.1 cal/(g·℃)"],
+          ans: "D"
+        },
+        {
+          no: 139,
+          q: "將250公克、10℃的某固體，在一個每分鐘提供90卡的熱源上加熱，其溫度與加熱時間的關係圖，如附圖所示，則下列敘述何者錯誤？（0～20分升溫至40℃、20～70分維持40℃、70～110分升溫至70℃）",
+          opts: ["(A) 此物體的熔點為40℃", "(B) 此物體的沸點為70℃", "(C) 此物體在固液共存時共吸收4500卡的熱量", "(D) 此物體固態時的比熱為0.12 cal/(g·℃)"],
+          ans: "B"
+        }
+      ]
+    };
+
+    // =========================================================================
+    // 精緻向量 SVG 圖示產生器（用於道具槽、開始預覽、右側說明卡）
+    // =========================================================================
+    function createItemSVG(type, size = 30) {
+      if (type === 'medkit') {
+        return `
+          <svg width="${size}" height="${size}" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="mkBody" x1="8" y1="12" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#ffffff"/>
+                <stop offset="60%" stop-color="#e2e8f0"/>
+                <stop offset="100%" stop-color="#94a3b8"/>
+              </linearGradient>
+              <linearGradient id="mkCross" x1="24" y1="17" x2="24" y2="35" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#ff6b8b"/>
+                <stop offset="100%" stop-color="#e11d48"/>
+              </linearGradient>
+            </defs>
+            <ellipse cx="24" cy="42" rx="14" ry="3.5" fill="rgba(16,185,129,0.35)"/>
+            <path d="M18 12V9C18 7.34315 19.3431 6 21 6H27C28.6569 6 30 7.34315 30 9V12" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round"/>
+            <rect x="7" y="12" width="34" height="27" rx="7" fill="url(#mkBody)" stroke="#f8fafc" stroke-width="1.5"/>
+            <rect x="7" y="29" width="34" height="10" rx="5" fill="#cbd5e1" fill-opacity="0.55"/>
+            <path d="M21.5 18H26.5V23H31.5V28H26.5V33H21.5V28H16.5V23H21.5V18Z" fill="url(#mkCross)"/>
+            <circle cx="35" cy="17" r="2.2" fill="#6ee7b7"/>
+          </svg>`;
+      }
+      if (type === 'rocket') {
+        return `
+          <svg width="${size}" height="${size}" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="rkHull" x1="14" y1="5" x2="34" y2="33" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#f8fafc"/>
+                <stop offset="55%" stop-color="#cbd5e1"/>
+                <stop offset="100%" stop-color="#64748b"/>
+              </linearGradient>
+              <linearGradient id="rkNose" x1="24" y1="3" x2="24" y2="16" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#fb7185"/>
+                <stop offset="100%" stop-color="#be123c"/>
+              </linearGradient>
+              <linearGradient id="rkFlame" x1="24" y1="32" x2="24" y2="46" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#fef08a"/>
+                <stop offset="45%" stop-color="#fb923c"/>
+                <stop offset="100%" stop-color="#ef4444"/>
+              </linearGradient>
+            </defs>
+            <path d="M19 32C17.5 38 19.5 43.5 24 46C28.5 43.5 30.5 38 29 32H19Z" fill="url(#rkFlame)"/>
+            <path d="M21.5 32C20.5 36 22 39.5 24 41.5C26 39.5 27.5 36 26.5 32H21.5Z" fill="#fffbeb"/>
+            <path d="M15 22L9 29L15 31V22Z" fill="#f43f5e"/>
+            <path d="M33 22L39 29L33 31V22Z" fill="#f43f5e"/>
+            <path d="M24 3C18.5 9.5 16 17.5 16 32H32C32 17.5 29.5 9.5 24 3Z" fill="url(#rkHull)" stroke="#ffffff" stroke-width="1.2"/>
+            <path d="M24 3C21.2 6.5 19.4 10.5 18.4 14.5H29.6C28.6 10.5 26.8 6.5 24 3Z" fill="url(#rkNose)"/>
+            <circle cx="24" cy="21" r="4.5" fill="#0ea5e9" stroke="#e0f2fe" stroke-width="1.8"/>
+            <circle cx="22.8" cy="19.8" r="1.4" fill="#ffffff"/>
+          </svg>`;
+      }
+      return `
+        <svg width="${size}" height="${size}" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="ufoDome" x1="24" y1="8" x2="24" y2="23" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#e0f2fe"/>
+              <stop offset="65%" stop-color="#38bdf8" stop-opacity="0.78"/>
+              <stop offset="100%" stop-color="#0284c7" stop-opacity="0.85"/>
+            </linearGradient>
+            <linearGradient id="ufoDisc" x1="6" y1="23" x2="42" y2="29" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#94a3b8"/>
+              <stop offset="50%" stop-color="#f8fafc"/>
+              <stop offset="100%" stop-color="#64748b"/>
+            </linearGradient>
+            <linearGradient id="ufoBeam" x1="24" y1="29" x2="24" y2="46" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.58"/>
+              <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <path d="M15 29L10 46H38L33 29H15Z" fill="url(#ufoBeam)"/>
+          <path d="M14 22C14 14.8 18.5 10 24 10C29.5 10 34 14.8 34 22H14Z" fill="url(#ufoDome)" stroke="#bae6fd" stroke-width="1.2"/>
+          <path d="M18.5 14.5C20 12.6 22 11.8 24 11.8" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
+          <ellipse cx="24" cy="25.5" rx="19" ry="5.5" fill="url(#ufoDisc)" stroke="#e2e8f0" stroke-width="1.2"/>
+          <circle cx="13" cy="26" r="2" fill="#fde047"/>
+          <circle cx="24" cy="27.2" r="2" fill="#34d399"/>
+          <circle cx="35" cy="26" r="2" fill="#f472b6"/>
+        </svg>`;
+    }
+
+    document.getElementById('icon-medkit').innerHTML = createItemSVG('medkit', 28);
+    document.getElementById('icon-rocket').innerHTML = createItemSVG('rocket', 28);
+    document.getElementById('icon-ufo').innerHTML = createItemSVG('ufo', 28);
+
+    document.getElementById('prev-medkit').innerHTML = createItemSVG('medkit', 34);
+    document.getElementById('prev-rocket').innerHTML = createItemSVG('rocket', 34);
+    document.getElementById('prev-ufo').innerHTML = createItemSVG('ufo', 34);
+
+    document.getElementById('side-medkit').innerHTML = createItemSVG('medkit', 32);
+    document.getElementById('side-rocket').innerHTML = createItemSVG('rocket', 32);
+    document.getElementById('side-ufo').innerHTML = createItemSVG('ufo', 32);
+
+    // =========================================================================
+    // 輕量 Web Audio 音效合成器
+    // =========================================================================
+    class SoundFX {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+      }
+      ensure() {
+        if (!this.enabled) return null;
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        return this.ctx;
+      }
+      playTone(freq, endFreq, duration, type = 'sine', gainVal = 0.12) {
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq !== null) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(30, endFreq), now + duration);
+        }
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+      jump() { this.playTone(260, 440, 0.09, 'sine', 0.07); }
+      spring() { this.playTone(280, 760, 0.18, 'triangle', 0.12); }
+      hurt() { this.playTone(210, 75, 0.22, 'sawtooth', 0.12); }
+      pickup() {
+        this.playTone(520, 780, 0.11, 'sine', 0.11);
+        setTimeout(() => this.playTone(780, 1040, 0.13, 'sine', 0.1), 70);
+      }
+      heal() {
+        this.playTone(440, 587, 0.14, 'sine', 0.12);
+        setTimeout(() => this.playTone(587, 880, 0.22, 'triangle', 0.12), 90);
+      }
+      rocket() {
+        this.playTone(140, 620, 0.45, 'sawtooth', 0.13);
+      }
+      ufo() {
+        this.playTone(390, 980, 0.25, 'sine', 0.12);
+        setTimeout(() => this.playTone(980, 520, 0.32, 'triangle', 0.11), 180);
+      }
+      gameOver() {
+        this.playTone(320, 110, 0.45, 'sawtooth', 0.14);
+      }
+    }
+
+    const sfx = new SoundFX();
+    const soundBtn = document.getElementById('soundBtn');
+    soundBtn.addEventListener('click', () => {
+      sfx.enabled = !sfx.enabled;
+      soundBtn.textContent = sfx.enabled ? '🔊' : '🔇';
+    });
+
+    // =========================================================================
+    // 遊戲常數與狀態
+    // =========================================================================
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width;
+    const H = canvas.height;
+
+    const WALL_W = 16;
+    const CEILING_SPIKE_H = 18;
+    const MAX_HP = 12;
+    const FLOOR_PX = 132;
+
+    const STORAGE_KEY = 'kid_stairs_best_floor_v1';
+    let bestFloor = Number(localStorage.getItem(STORAGE_KEY) || 0);
+
+    const state = {
+      mode: 'start', // 'start' | 'playing' | 'quiz' | 'gameover'
+      hp: MAX_HP,
+      maxHp: MAX_HP,
+      scrollPx: 0,
+      floor: 0,
+      baseScrollSpeed: 76,
+      time: 0,
+      shakeTimer: 0,
+      shakeIntensity: 0,
+      healFlashTimer: 0,
+      inventory: {
+        medkit: 0,
+        rocket: 0,
+        ufo: 0
+      },
+      activeQuiz: null,
+      warp: null,
+      invulnTimer: 0,
+      player: {
+        x: W / 2,
+        y: 120,
+        vx: 0,
+        vy: 0,
+        w: 28,
+        h: 34,
+        facing: 1,
+        walkPhase: 0,
+        grounded: false,
+        currentStepId: null
+      },
+      steps: [],
+      pickups: [],
+      particles: [],
+      floatTexts: [],
+      nextStepId: 1,
+      ambientMotes: []
+    };
+
+    for (let i = 0; i < 36; i++) {
+      state.ambientMotes.push({
+        x: WALL_W + Math.random() * (W - WALL_W * 2),
+        y: Math.random() * H,
+        r: 1 + Math.random() * 2.2,
+        speedY: 10 + Math.random() * 20,
+        alpha: 0.15 + Math.random() * 0.45,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+
+    // =========================================================================
+    // UI 同步、答題視窗與道具發動邏輯
+    // =========================================================================
+    const hpBarsEl = document.getElementById('hpBars');
+    const hpTextEl = document.getElementById('hpText');
+    const floorNumEl = document.getElementById('floorNum');
+    const bestFloorTextEl = document.getElementById('bestFloorText');
+
+    const quizModalEl = document.getElementById('quizModal');
+    const quizDiffBadgeEl = document.getElementById('quizDiffBadge');
+    const quizQNoEl = document.getElementById('quizQNo');
+    const quizQuestionEl = document.getElementById('quizQuestion');
+    const quizVisualEl = document.getElementById('quizVisual');
+    const quizOptionsEl = document.getElementById('quizOptions');
+    const quizFeedbackEl = document.getElementById('quizFeedback');
+
+    function buildHpSegments() {
+      hpBarsEl.innerHTML = '';
+      for (let i = 0; i < MAX_HP; i++) {
+        const seg = document.createElement('div');
+        seg.className = 'hp-seg';
+        hpBarsEl.appendChild(seg);
+      }
+    }
+    buildHpSegments();
+
+    function syncHUD(healed = false) {
+      const hpInt = Math.max(0, Math.min(MAX_HP, Math.ceil(state.hp)));
+      hpTextEl.textContent = `${hpInt} / ${MAX_HP}`;
+      const segs = hpBarsEl.children;
+      for (let i = 0; i < MAX_HP; i++) {
+        segs[i].classList.toggle('active', i < hpInt);
+        if (healed && i < hpInt) {
+          segs[i].classList.remove('heal-flash');
+          void segs[i].offsetWidth;
+          segs[i].classList.add('heal-flash');
+          setTimeout(() => segs[i].classList.remove('heal-flash'), 450);
+        }
+      }
+
+      floorNumEl.textContent = `${state.floor} 層`;
+      bestFloorTextEl.textContent = `最高 ${bestFloor} 層`;
+
+      ['medkit', 'rocket', 'ufo'].forEach((type) => {
+        const count = state.inventory[type];
+        const badge = document.getElementById(`count-${type}`);
+        const slot = document.getElementById(`slot-${type}`);
+        badge.textContent = count;
+        slot.classList.toggle('empty', count <= 0 || state.mode !== 'playing');
+      });
+    }
+
+    function addFloatText(x, y, text, color = '#fde68a') {
+      state.floatTexts.push({
+        x,
+        y,
+        text,
+        color,
+        life: 1.05,
+        maxLife: 1.05
+      });
+    }
+
+    function spawnParticles(x, y, count, colors, speedMin = 40, speedMax = 180, sizeMax = 5) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = speedMin + Math.random() * (speedMax - speedMin);
+        state.particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          size: 2 + Math.random() * (sizeMax - 2),
+          color: colors[Math.floor(Math.random() * colors.length)],
+          life: 0.45 + Math.random() * 0.45,
+          maxLife: 0.9
+        });
+      }
+    }
+
+    // 實際執行道具效果（答對後呼叫）
+    function executeItemEffect(type) {
+      const slot = document.getElementById(`slot-${type}`);
+      slot.classList.remove('pulse-use');
+      void slot.offsetWidth;
+      slot.classList.add('pulse-use');
+
+      const p = state.player;
+
+      if (type === 'medkit') {
+        const before = state.hp;
+        state.hp = Math.min(state.maxHp, state.hp + 4);
+        const recovered = Math.round((state.hp - before) * 10) / 10;
+        sfx.heal();
+        state.healFlashTimer = 0.65;
+        spawnParticles(p.x, p.y, 26, ['#34d399', '#6ee7b7', '#ffffff', '#fda4af'], 35, 145, 5.5);
+        addFloatText(p.x, p.y - 24, recovered > 0 ? `答對！醫療包 +${recovered} 血` : '答對！生命值已滿', '#6ee7b7');
+        syncHUD(true);
+      } else if (type === 'rocket') {
+        sfx.rocket();
+        state.warp = {
+          type: 'rocket',
+          startScrollPx: state.scrollPx,
+          targetScrollPx: state.scrollPx + FLOOR_PX * 10,
+          invulnAfter: 1.3
+        };
+        p.vy = 0;
+        p.grounded = false;
+        p.currentStepId = null;
+        state.shakeTimer = 0.75;
+        state.shakeIntensity = 5;
+        addFloatText(p.x, p.y - 28, '🚀 答對！火箭往下 10 層', '#fda4af');
+        syncHUD();
+      } else if (type === 'ufo') {
+        sfx.ufo();
+        state.warp = {
+          type: 'ufo',
+          startScrollPx: state.scrollPx,
+          targetScrollPx: state.scrollPx + FLOOR_PX * 20,
+          invulnAfter: 1.6
+        };
+        p.vy = 0;
+        p.grounded = false;
+        p.currentStepId = null;
+        state.shakeTimer = 0.85;
+        state.shakeIntensity = 6;
+        addFloatText(p.x, p.y - 28, '🛸 答對！飛碟往下 20 層', '#7dd3fc');
+        syncHUD();
+      }
+    }
+
+    // 觸發道具題目（每吃到一個道具必答一題）
+    function openQuizForItem(type, fromInventory = false) {
+      if (state.mode !== 'playing') return;
+      if (state.warp) return;
+
+      const pool = QUESTION_BANK[type];
+      const itemObj = pool[Math.floor(Math.random() * pool.length)];
+
+      state.mode = 'quiz';
+      state.activeQuiz = {
+        type,
+        fromInventory,
+        question: itemObj,
+        answered: false
+      };
+
+      const diffConfig = {
+        medkit: { label: '🩺 醫療包 · 簡單題', cls: 'easy' },
+        rocket: { label: '🚀 火箭 · 中等題', cls: 'medium' },
+        ufo: { label: '🛸 飛碟 · 困難題', cls: 'hard' }
+      }[type];
+
+      quizDiffBadgeEl.textContent = diffConfig.label;
+      quizDiffBadgeEl.className = `quiz-diff ${diffConfig.cls}`;
+      quizQNoEl.textContent = `題庫第 ${itemObj.no} 題`;
+      quizQuestionEl.textContent = itemObj.q;
+      quizFeedbackEl.textContent = '請選擇正確答案以啟動道具！';
+      quizFeedbackEl.style.color = '#cbd5e1';
+
+      // 渲染圖表或表格（若該題有）
+      if (itemObj.table) {
+        let html = '<table><thead><tr>';
+        itemObj.table.headers.forEach((h) => { html += `<th>${h}</th>`; });
+        html += '</tr></thead><tbody>';
+        itemObj.table.rows.forEach((r) => {
+          html += '<tr>';
+          r.forEach((c) => { html += `<td>${c}</td>`; });
+          html += '</tr>';
+        });
+        html += '</tbody></table>';
+        quizVisualEl.innerHTML = html;
+        quizVisualEl.style.display = 'flex';
+      } else if (itemObj.svg) {
+        quizVisualEl.innerHTML = itemObj.svg;
+        quizVisualEl.style.display = 'flex';
+      } else {
+        quizVisualEl.innerHTML = '';
+        quizVisualEl.style.display = 'none';
+      }
+
+      quizOptionsEl.innerHTML = '';
+      ['A', 'B', 'C', 'D'].forEach((letter, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'quiz-opt-btn';
+        btn.textContent = itemObj.opts[idx] || `(${letter})`;
+        btn.addEventListener('click', () => handleAnswerSelection(letter, btn));
+        quizOptionsEl.appendChild(btn);
+      });
+
+      quizModalEl.classList.remove('hidden');
+      syncHUD();
+    }
+
+    function handleAnswerSelection(chosenLetter, clickedBtn) {
+      if (!state.activeQuiz || state.activeQuiz.answered) return;
+      state.activeQuiz.answered = true;
+
+      const { type, fromInventory, question } = state.activeQuiz;
+      const isCorrect = chosenLetter === question.ans;
+
+      const allBtns = Array.from(quizOptionsEl.querySelectorAll('.quiz-opt-btn'));
+      allBtns.forEach((b) => { b.disabled = true; });
+
+      if (isCorrect) {
+        clickedBtn.classList.add('correct');
+        quizFeedbackEl.textContent = '✅ 回答正確！道具效果發動！';
+        quizFeedbackEl.style.color = '#6ee7b7';
+        sfx.pickup();
+      } else {
+        clickedBtn.classList.add('wrong');
+        const ansIdx = ['A', 'B', 'C', 'D'].indexOf(question.ans);
+        if (allBtns[ansIdx]) allBtns[ansIdx].classList.add('correct');
+        quizFeedbackEl.textContent = `❌ 回答錯誤（正確答案：${question.ans}），道具未發動！`;
+        quizFeedbackEl.style.color = '#fda4af';
+        sfx.hurt();
+      }
+
+      setTimeout(() => {
+        quizModalEl.classList.add('hidden');
+        state.mode = 'playing';
+        state.activeQuiz = null;
+
+        if (isCorrect) {
+          if (fromInventory && state.inventory[type] > 0) {
+            state.inventory[type] -= 1;
+          }
+          executeItemEffect(type);
+        } else {
+          addFloatText(state.player.x, state.player.y - 22, '答錯了！道具未發動', '#fda4af');
+          syncHUD();
+        }
+      }, 950);
+    }
+
+    // 底部備用道具欄點擊（若庫存有道具也可手動再答題啟動）
+    document.querySelectorAll('.item-slot').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const type = btn.dataset.type;
+        if (state.mode === 'playing' && state.inventory[type] > 0 && !state.warp) {
+          openQuizForItem(type, true);
+        }
+      });
+    });
+
+    // =========================================================================
+    // 樓梯與道具生成邏輯
+    // =========================================================================
+    function chooseStepType(floor) {
+      const r = Math.random();
+      if (floor < 2) {
+        return r < 0.85 ? 'normal' : 'spring';
+      }
+      const spikeProb = Math.min(0.24, 0.1 + floor * 0.004);
+      const springProb = 0.13;
+      const crumbleProb = Math.min(0.22, 0.1 + floor * 0.0035);
+      const movingProb = Math.min(0.2, 0.08 + floor * 0.003);
+
+      if (r < spikeProb) return 'spike';
+      if (r < spikeProb + springProb) return 'spring';
+      if (r < spikeProb + springProb + crumbleProb) return 'crumble';
+      if (r < spikeProb + springProb + crumbleProb + movingProb) return 'moving';
+      return 'normal';
+    }
+
+    function createStep(y, forcedType = null) {
+      const type = forcedType || chooseStepType(state.floor);
+      const w = type === 'moving' ? 88 : 98;
+      const h = 16;
+      const minX = WALL_W + 6;
+      const maxX = W - WALL_W - w - 6;
+      const x = minX + Math.random() * Math.max(10, maxX - minX);
+
+      const step = {
+        id: state.nextStepId++,
+        type,
+        x,
+        y,
+        w,
+        h,
+        vx: type === 'moving' ? (Math.random() < 0.5 ? -1 : 1) * (58 + Math.min(75, state.floor * 1.4)) : 0,
+        crumbleTimer: 0,
+        crumbling: false,
+        broken: false,
+        springCompress: 0,
+        hurtCooldown: 0
+      };
+
+      // 安全樓梯生成道具（吃到即跳題）
+      if (type !== 'spike' && Math.random() < 0.22) {
+        const pickR = Math.random();
+        let itemType = 'medkit';
+        if (pickR < 0.4) itemType = 'medkit';
+        else if (pickR < 0.74) itemType = 'rocket';
+        else itemType = 'ufo';
+
+        state.pickups.push({
+          id: state.nextStepId++,
+          type: itemType,
+          stepId: step.id,
+          offsetX: w * (0.25 + Math.random() * 0.5),
+          x: x + w / 2,
+          y: y - 16,
+          bobPhase: Math.random() * Math.PI * 2,
+          collected: false
+        });
+      }
+
+      return step;
+    }
+
+    function resetGame() {
+      state.hp = MAX_HP;
+      state.scrollPx = 0;
+      state.floor = 0;
+      state.time = 0;
+      state.shakeTimer = 0;
+      state.healFlashTimer = 0;
+      state.inventory = { medkit: 0, rocket: 0, ufo: 0 };
+      state.activeQuiz = null;
+      state.warp = null;
+      state.invulnTimer = 0;
+      state.steps = [];
+      state.pickups = [];
+      state.particles = [];
+      state.floatTexts = [];
+      quizModalEl.classList.add('hidden');
+
+      const startStep = {
+        id: state.nextStepId++,
+        type: 'normal',
+        x: W / 2 - 52,
+        y: 155,
+        w: 104,
+        h: 16,
+        vx: 0,
+        crumbleTimer: 0,
+        crumbling: false,
+        broken: false,
+        springCompress: 0,
+        hurtCooldown: 0
+      };
+      state.steps.push(startStep);
+
+      let curY = 235;
+      while (curY < H - 70) {
+        state.steps.push(createStep(curY, curY < 310 ? 'normal' : null));
+        curY += 74 + Math.random() * 14;
+      }
+
+      // 早期放置一個道具方便體驗答題
+      const sampleStep = state.steps[Math.min(3, state.steps.length - 1)];
+      if (sampleStep && sampleStep.type !== 'spike') {
+        state.pickups.push({
+          id: state.nextStepId++,
+          type: 'medkit',
+          stepId: sampleStep.id,
+          offsetX: sampleStep.w / 2,
+          x: sampleStep.x + sampleStep.w / 2,
+          y: sampleStep.y - 16,
+          bobPhase: 0,
+          collected: false
+        });
+      }
+
+      state.player.x = W / 2;
+      state.player.y = startStep.y - state.player.h / 2;
+      state.player.vx = 0;
+      state.player.vy = 0;
+      state.player.facing = 1;
+      state.player.grounded = true;
+      state.player.currentStepId = startStep.id;
+
+      syncHUD();
+    }
+
+    // =========================================================================
+    // 輸入控制
+    // =========================================================================
+    const keys = { left: false, right: false };
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+
+      if (state.mode === 'playing' && !state.warp) {
+        if (e.key === '1' && state.inventory.medkit > 0) openQuizForItem('medkit', true);
+        if (e.key === '2' && state.inventory.rocket > 0) openQuizForItem('rocket', true);
+        if (e.key === '3' && state.inventory.ufo > 0) openQuizForItem('ufo', true);
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+    });
+
+    const touchLeft = document.getElementById('touchLeft');
+    const touchRight = document.getElementById('touchRight');
+
+    function bindTouchHold(el, dirKey) {
+      const onStart = (ev) => { ev.preventDefault(); keys[dirKey] = true; };
+      const onEnd = (ev) => { ev.preventDefault(); keys[dirKey] = false; };
+      el.addEventListener('touchstart', onStart, { passive: false });
+      el.addEventListener('touchend', onEnd, { passive: false });
+      el.addEventListener('touchcancel', onEnd, { passive: false });
+      el.addEventListener('mousedown', onStart);
+      window.addEventListener('mouseup', onEnd);
+    }
+    bindTouchHold(touchLeft, 'left');
+    bindTouchHold(touchRight, 'right');
+
+    const startOverlay = document.getElementById('startOverlay');
+    const gameOverOverlay = document.getElementById('gameOverOverlay');
+
+    document.getElementById('startBtn').addEventListener('click', () => {
+      resetGame();
+      state.mode = 'playing';
+      startOverlay.classList.add('hidden');
+      gameOverOverlay.classList.add('hidden');
+      syncHUD();
+    });
+
+    document.getElementById('restartBtn').addEventListener('click', () => {
+      resetGame();
+      state.mode = 'playing';
+      gameOverOverlay.classList.add('hidden');
+      syncHUD();
+    });
+
+    // =========================================================================
+    // 傷害、死亡與更新邏輯
+    // =========================================================================
+    function damagePlayer(amount, reasonText = '受傷！') {
+      if (state.mode !== 'playing') return;
+      if (state.warp || state.invulnTimer > 0) return;
+
+      state.hp = Math.max(0, state.hp - amount);
+      state.invulnTimer = 0.85;
+      state.shakeTimer = 0.28;
+      state.shakeIntensity = 4.5;
+      sfx.hurt();
+
+      spawnParticles(state.player.x, state.player.y, 16, ['#fb7185', '#f43f5e', '#fde047'], 50, 170, 4.5);
+      addFloatText(state.player.x, state.player.y - 22, `${reasonText} -${amount}`, '#fda4af');
+      syncHUD();
+
+      if (state.hp <= 0) {
+        triggerGameOver();
+      }
+    }
+
+    function triggerGameOver() {
+      if (state.mode === 'gameover') return;
+      state.mode = 'gameover';
+      sfx.gameOver();
+      if (state.floor > bestFloor) {
+        bestFloor = state.floor;
+        localStorage.setItem(STORAGE_KEY, String(bestFloor));
+      }
+      document.getElementById('finalFloor').textContent = `${state.floor} 層`;
+      document.getElementById('finalBest').textContent = `${bestFloor} 層`;
+      syncHUD();
+      gameOverOverlay.classList.remove('hidden');
+    }
+
+    function update(dt) {
+      state.time += dt;
+
+      for (const m of state.ambientMotes) {
+        m.y -= m.speedY * dt;
+        m.x += Math.sin(state.time * 1.4 + m.phase) * 8 * dt;
+        if (m.y < CEILING_SPIKE_H) {
+          m.y = H - 10;
+          m.x = WALL_W + Math.random() * (W - WALL_W * 2);
+        }
+      }
+
+      // 答題中暫停遊戲物理
+      if (state.mode === 'quiz') {
+        return;
+      }
+
+      if (state.mode !== 'playing') {
+        updateEffects(dt);
+        return;
+      }
+
+      if (state.invulnTimer > 0) state.invulnTimer = Math.max(0, state.invulnTimer - dt);
+      if (state.shakeTimer > 0) state.shakeTimer = Math.max(0, state.shakeTimer - dt);
+      if (state.healFlashTimer > 0) state.healFlashTimer = Math.max(0, state.healFlashTimer - dt);
+
+      const p = state.player;
+      const moveSpeed = 248;
+      const dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+
+      if (dir !== 0) {
+        p.vx = dir * moveSpeed;
+        p.facing = dir;
+        p.walkPhase += dt * 15;
+      } else {
+        p.vx *= Math.pow(0.001, dt);
+        if (Math.abs(p.vx) < 4) p.vx = 0;
+        p.walkPhase = 0;
+      }
+
+      p.x += p.vx * dt;
+      const minPx = WALL_W + p.w / 2;
+      const maxPx = W - WALL_W - p.w / 2;
+      if (p.x < minPx) p.x = minPx;
+      if (p.x > maxPx) p.x = maxPx;
+
+      if (state.warp) {
+        const warpSpeed = state.warp.type === 'ufo' ? 1480 : 1120;
+        const prevScroll = state.scrollPx;
+        const nextScroll = Math.min(state.warp.targetScrollPx, state.scrollPx + warpSpeed * dt);
+        const deltaScroll = nextScroll - prevScroll;
+
+        state.scrollPx = nextScroll;
+        for (const st of state.steps) {
+          st.y -= deltaScroll;
+        }
+        for (const pk of state.pickups) {
+          pk.y -= deltaScroll;
+        }
+
+        const targetY = H * 0.34;
+        p.y += (targetY - p.y) * Math.min(1, dt * 12);
+        p.vy = 0;
+        p.grounded = false;
+
+        if (state.warp.type === 'rocket') {
+          spawnParticles(p.x + (Math.random() - 0.5) * 14, p.y + 18, 3, ['#fef08a', '#fb923c', '#ef4444'], 60, 190, 6);
+        } else {
+          spawnParticles(p.x + (Math.random() - 0.5) * 28, p.y + 16, 3, ['#38bdf8', '#a5f3fc', '#c084fc'], 45, 150, 5.5);
+        }
+
+        if (state.scrollPx >= state.warp.targetScrollPx - 0.5) {
+          state.invulnTimer = state.warp.invulnAfter;
+          const safeStep = createStep(Math.min(H - 140, p.y + 68), 'normal');
+          state.steps.push(safeStep);
+          state.warp = null;
+        }
+      } else {
+        const speedBoost = Math.min(82, state.floor * 1.15);
+        const scrollDelta = (state.baseScrollSpeed + speedBoost) * dt;
+        state.scrollPx += scrollDelta;
+
+        for (const st of state.steps) {
+          st.y -= scrollDelta;
+          if (st.type === 'moving' && !st.broken) {
+            st.x += st.vx * dt;
+            const leftBound = WALL_W + 4;
+            const rightBound = W - WALL_W - st.w - 4;
+            if (st.x <= leftBound) {
+              st.x = leftBound;
+              st.vx = Math.abs(st.vx);
+            } else if (st.x >= rightBound) {
+              st.x = rightBound;
+              st.vx = -Math.abs(st.vx);
+            }
+          }
+          if (st.springCompress > 0) {
+            st.springCompress = Math.max(0, st.springCompress - dt * 5);
+          }
+          if (st.hurtCooldown > 0) {
+            st.hurtCooldown = Math.max(0, st.hurtCooldown - dt);
+          }
+          if (st.crumbling && !st.broken) {
+            st.crumbleTimer -= dt;
+            if (st.crumbleTimer <= 0) {
+              st.broken = true;
+              spawnParticles(st.x + st.w / 2, st.y + st.h / 2, 12, ['#fbbf24', '#f59e0b', '#fef3c7'], 30, 110, 4);
+              if (p.currentStepId === st.id) {
+                p.grounded = false;
+                p.currentStepId = null;
+              }
+            }
+          }
+        }
+
+        if (p.grounded && p.currentStepId !== null) {
+          const standingStep = state.steps.find((s) => s.id === p.currentStepId && !s.broken);
+          if (standingStep) {
+            const halfW = p.w * 0.42;
+            if (p.x + halfW < standingStep.x || p.x - halfW > standingStep.x + standingStep.w) {
+              p.grounded = false;
+              p.currentStepId = null;
+            } else {
+              if (standingStep.type === 'moving') {
+                p.x += standingStep.vx * dt;
+                p.x = Math.max(minPx, Math.min(maxPx, p.x));
+              }
+              p.y = standingStep.y - p.h / 2;
+              p.vy = 0;
+
+              if (standingStep.type === 'spike' && standingStep.hurtCooldown <= 0) {
+                standingStep.hurtCooldown = 0.7;
+                damagePlayer(3, '尖刺陷阱！');
+              }
+            }
+          } else {
+            p.grounded = false;
+            p.currentStepId = null;
+          }
+        }
+
+        if (!p.grounded) {
+          const prevBottom = p.y + p.h / 2;
+          const gravity = 980;
+          p.vy = Math.min(620, p.vy + gravity * dt);
+          p.y += p.vy * dt;
+          const currBottom = p.y + p.h / 2;
+
+          if (p.vy >= 0) {
+            for (const st of state.steps) {
+              if (st.broken) continue;
+              const withinX = p.x + p.w * 0.42 >= st.x && p.x - p.w * 0.42 <= st.x + st.w;
+              const crossedTop = prevBottom <= st.y + 8 && currBottom >= st.y;
+              if (withinX && crossedTop) {
+                if (st.type === 'spring') {
+                  p.y = st.y - p.h / 2;
+                  p.vy = -475;
+                  p.grounded = false;
+                  p.currentStepId = null;
+                  st.springCompress = 1;
+                  sfx.spring();
+                  spawnParticles(st.x + st.w / 2, st.y, 12, ['#34d399', '#a7f3d0', '#ffffff'], 40, 140, 4.5);
+                  addFloatText(p.x, st.y - 20, '彈簧高跳！', '#6ee7b7');
+                } else if (st.type === 'spike') {
+                  p.y = st.y - p.h / 2;
+                  p.vy = -190;
+                  p.grounded = false;
+                  p.currentStepId = null;
+                  st.hurtCooldown = 0.7;
+                  damagePlayer(3, '踩中尖刺！');
+                } else {
+                  p.y = st.y - p.h / 2;
+                  p.vy = 0;
+                  if (!p.grounded) {
+                    sfx.jump();
+                  }
+                  p.grounded = true;
+                  p.currentStepId = st.id;
+                  if (st.type === 'crumble' && !st.crumbling) {
+                    st.crumbling = true;
+                    st.crumbleTimer = 0.48;
+                  }
+                }
+                break;
+              }
+            }
+          }
+        }
+
+        const topLimit = CEILING_SPIKE_H + p.h / 2;
+        if (p.y < topLimit) {
+          p.y = topLimit;
+          if (p.vy < 0) p.vy = 0;
+          if (state.invulnTimer <= 0) {
+            p.vy = 140;
+            p.grounded = false;
+            p.currentStepId = null;
+            damagePlayer(3, '撞到頂部尖刺！');
+          }
+        }
+      }
+
+      if (p.y - p.h / 2 > H + 12) {
+        state.hp = 0;
+        syncHUD();
+        triggerGameOver();
+        return;
+      }
+
+      // 吃到道具：立即跳出對應難度題目
+      for (const pk of state.pickups) {
+        if (pk.collected) continue;
+        const parentStep = state.steps.find((s) => s.id === pk.stepId);
+        if (parentStep) {
+          pk.x = parentStep.x + pk.offsetX;
+          pk.y = parentStep.y - 16 + Math.sin(state.time * 4 + pk.bobPhase) * 3.5;
+        } else {
+          pk.y -= ((state.baseScrollSpeed + Math.min(82, state.floor * 1.15)) * dt);
+        }
+
+        const dx = p.x - pk.x;
+        const dy = p.y - pk.y;
+        if (Math.hypot(dx, dy) < 28) {
+          pk.collected = true;
+          sfx.pickup();
+          const colorMap = {
+            medkit: '#6ee7b7',
+            rocket: '#fda4af',
+            ufo: '#7dd3fc'
+          };
+          spawnParticles(pk.x, pk.y, 16, [colorMap[pk.type], '#ffffff', '#fde047'], 40, 130, 4.5);
+          openQuizForItem(pk.type, false);
+          break;
+        }
+      }
+
+      state.steps = state.steps.filter((s) => s.y + s.h > CEILING_SPIKE_H - 24 && !s.broken);
+      state.pickups = state.pickups.filter((pk) => !pk.collected && pk.y > CEILING_SPIKE_H - 30);
+
+      let lowestY = CEILING_SPIKE_H + 50;
+      for (const s of state.steps) {
+        if (s.y > lowestY) lowestY = s.y;
+      }
+      while (lowestY < H + 30) {
+        const gap = 72 + Math.random() * 18;
+        const nextY = lowestY + gap;
+        state.steps.push(createStep(nextY));
+        lowestY = nextY;
+      }
+
+      const newFloor = Math.floor(state.scrollPx / FLOOR_PX);
+      if (newFloor !== state.floor) {
+        state.floor = newFloor;
+        if (state.floor > bestFloor) {
+          bestFloor = state.floor;
+          localStorage.setItem(STORAGE_KEY, String(bestFloor));
+        }
+        syncHUD();
+      }
+
+      updateEffects(dt);
+    }
+
+    function updateEffects(dt) {
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const pt = state.particles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.vy += 180 * dt;
+        pt.life -= dt;
+        if (pt.life <= 0) state.particles.splice(i, 1);
+      }
+
+      for (let i = state.floatTexts.length - 1; i >= 0; i--) {
+        const ft = state.floatTexts[i];
+        ft.y -= 36 * dt;
+        ft.life -= dt;
+        if (ft.life <= 0) state.floatTexts.splice(i, 1);
+      }
+    }
+
+    // =========================================================================
+    // 畫布繪製
+    // =========================================================================
+    function drawBackground() {
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+      bgGrad.addColorStop(0, '#071029');
+      bgGrad.addColorStop(0.5, '#0c1d46');
+      bgGrad.addColorStop(1, '#060c1f');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      const parallax = (state.scrollPx * 0.22) % 160;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.05)';
+      ctx.lineWidth = 1.5;
+      for (let y = -160 + parallax; y < H + 160; y += 160) {
+        ctx.beginPath();
+        ctx.moveTo(WALL_W, y);
+        ctx.bezierCurveTo(W * 0.35, y - 28, W * 0.65, y + 28, W - WALL_W, y);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      for (const m of state.ambientMotes) {
+        ctx.save();
+        ctx.globalAlpha = m.alpha * (0.65 + 0.35 * Math.sin(state.time * 3 + m.phase));
+        ctx.fillStyle = '#bae6fd';
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      const wallGrad = ctx.createLinearGradient(0, 0, WALL_W, 0);
+      wallGrad.addColorStop(0, '#1e293b');
+      wallGrad.addColorStop(0.6, '#38bdf8');
+      wallGrad.addColorStop(1, '#0f172a');
+      ctx.fillStyle = wallGrad;
+      ctx.fillRect(0, 0, WALL_W, H);
+      ctx.fillRect(W - WALL_W, 0, WALL_W, H);
+
+      const brickH = 28;
+      const brickOffset = (state.scrollPx * 0.65) % brickH;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+      ctx.lineWidth = 1;
+      for (let y = -brickOffset; y < H; y += brickH) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(WALL_W, y);
+        ctx.moveTo(W - WALL_W, y);
+        ctx.lineTo(W, y);
+        ctx.stroke();
+      }
+
+      const spikeW = 16;
+      const count = Math.ceil((W - WALL_W * 2) / spikeW);
+      for (let i = 0; i < count; i++) {
+        const sx = WALL_W + i * spikeW;
+        const sg = ctx.createLinearGradient(sx, 0, sx, CEILING_SPIKE_H);
+        sg.addColorStop(0, '#f8fafc');
+        sg.addColorStop(0.6, '#cbd5e1');
+        sg.addColorStop(1, '#64748b');
+        ctx.fillStyle = sg;
+        ctx.beginPath();
+        ctx.moveTo(sx, 0);
+        ctx.lineTo(sx + spikeW, 0);
+        ctx.lineTo(sx + spikeW / 2, CEILING_SPIKE_H);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+        ctx.stroke();
+      }
+    }
+
+    function roundRectPath(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, r);
+    }
+
+    function drawStep(st) {
+      let shakeX = 0;
+      if (st.crumbling && !st.broken) {
+        shakeX = (Math.random() - 0.5) * 5;
+      }
+      const x = st.x + shakeX;
+      const y = st.y;
+      const w = st.w;
+      const h = st.h;
+
+      ctx.save();
+
+      if (st.type === 'normal') {
+        const g = ctx.createLinearGradient(0, y, 0, y + h);
+        g.addColorStop(0, '#bae6fd');
+        g.addColorStop(0.45, '#38bdf8');
+        g.addColorStop(1, '#0369a1');
+        roundRectPath(x, y, w, h, 6);
+        ctx.fillStyle = g;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.42)';
+        roundRectPath(x + 6, y + 2.5, w - 12, 3.5, 2);
+        ctx.fill();
+      } else if (st.type === 'moving') {
+        const g = ctx.createLinearGradient(0, y, 0, y + h);
+        g.addColorStop(0, '#e9d5ff');
+        g.addColorStop(0.5, '#a855f7');
+        g.addColorStop(1, '#581c87');
+        roundRectPath(x, y, w, h, 6);
+        ctx.fillStyle = g;
+        ctx.fill();
+        ctx.strokeStyle = '#f3e8ff';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        const midX = x + w / 2;
+        const midY = y + h / 2;
+        ctx.beginPath();
+        ctx.moveTo(midX - 18, midY);
+        ctx.lineTo(midX - 12, midY - 3.5);
+        ctx.lineTo(midX - 12, midY + 3.5);
+        ctx.closePath();
+        ctx.moveTo(midX + 18, midY);
+        ctx.lineTo(midX + 12, midY - 3.5);
+        ctx.lineTo(midX + 12, midY + 3.5);
+        ctx.closePath();
+        ctx.fill();
+      } else if (st.type === 'spring') {
+        const g = ctx.createLinearGradient(0, y + 5, 0, y + h);
+        g.addColorStop(0, '#6ee7b7');
+        g.addColorStop(1, '#047857');
+        roundRectPath(x, y + 5, w, h - 5, 5);
+        ctx.fillStyle = g;
+        ctx.fill();
+
+        const comp = st.springCompress * 5;
+        const spX = x + w / 2 - 14;
+        const spY = y - 5 + comp;
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(spX, y + 5);
+        ctx.lineTo(spX + 28, spY + 2);
+        ctx.lineTo(spX, spY + 5);
+        ctx.lineTo(spX + 28, y + 5);
+        ctx.stroke();
+
+        ctx.fillStyle = '#fb7185';
+        roundRectPath(spX - 3, spY - 3, 34, 5, 2.5);
+        ctx.fill();
+      } else if (st.type === 'crumble') {
+        const g = ctx.createLinearGradient(0, y, 0, y + h);
+        g.addColorStop(0, '#fde68a');
+        g.addColorStop(0.55, '#d97706');
+        g.addColorStop(1, '#78350f');
+        roundRectPath(x, y, w, h, 5);
+        ctx.fillStyle = g;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.55)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(x + w * 0.3, y);
+        ctx.lineTo(x + w * 0.35, y + h * 0.6);
+        ctx.lineTo(x + w * 0.28, y + h);
+        ctx.moveTo(x + w * 0.68, y);
+        ctx.lineTo(x + w * 0.63, y + h * 0.55);
+        ctx.lineTo(x + w * 0.72, y + h);
+        ctx.stroke();
+      } else if (st.type === 'spike') {
+        roundRectPath(x, y + 7, w, h - 7, 4);
+        ctx.fillStyle = '#4c0519';
+        ctx.fill();
+
+        const toothW = 12;
+        const teeth = Math.floor(w / toothW);
+        const startX = x + (w - teeth * toothW) / 2;
+        for (let i = 0; i < teeth; i++) {
+          const tx = startX + i * toothW;
+          const tg = ctx.createLinearGradient(tx, y - 4, tx, y + 9);
+          tg.addColorStop(0, '#fda4af');
+          tg.addColorStop(0.5, '#f43f5e');
+          tg.addColorStop(1, '#9f1239');
+          ctx.fillStyle = tg;
+          ctx.beginPath();
+          ctx.moveTo(tx + 1, y + 8);
+          ctx.lineTo(tx + toothW / 2, y - 4);
+          ctx.lineTo(tx + toothW - 1, y + 8);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      ctx.restore();
+    }
+
+    function drawPickup(pk) {
+      if (pk.collected) return;
+      ctx.save();
+      ctx.translate(pk.x, pk.y);
+
+      const glowColor =
+        pk.type === 'medkit'
+          ? 'rgba(52, 211, 153, 0.35)'
+          : pk.type === 'rocket'
+          ? 'rgba(251, 113, 133, 0.35)'
+          : 'rgba(56, 189, 248, 0.38)';
+      const rad = ctx.createRadialGradient(0, 0, 2, 0, 0, 20);
+      rad.addColorStop(0, glowColor);
+      rad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = rad;
+      ctx.beginPath();
+      ctx.arc(0, 0, 20, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (pk.type === 'medkit') {
+        ctx.fillStyle = '#f8fafc';
+        roundRectPath(-10, -8, 20, 16, 4);
+        ctx.fill();
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = '#e11d48';
+        ctx.fillRect(-2, -5, 4, 10);
+        ctx.fillRect(-5, -2, 10, 4);
+      } else if (pk.type === 'rocket') {
+        ctx.fillStyle = '#fb923c';
+        ctx.beginPath();
+        ctx.moveTo(-4, 8);
+        ctx.lineTo(0, 15);
+        ctx.lineTo(4, 8);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#f1f5f9';
+        ctx.beginPath();
+        ctx.moveTo(0, -13);
+        ctx.quadraticCurveTo(7, -2, 6, 9);
+        ctx.lineTo(-6, 9);
+        ctx.quadraticCurveTo(-7, -2, 0, -13);
+        ctx.fill();
+
+        ctx.fillStyle = '#e11d48';
+        ctx.beginPath();
+        ctx.moveTo(0, -13);
+        ctx.lineTo(4.5, -5);
+        ctx.lineTo(-4.5, -5);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(0, -1, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = 'rgba(125, 211, 252, 0.75)';
+        ctx.beginPath();
+        ctx.arc(0, -3, 7, Math.PI, 0);
+        ctx.fill();
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.beginPath();
+        ctx.ellipse(0, 1, 13, 4.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.arc(-6, 1.5, 1.5, 0, Math.PI * 2);
+        ctx.arc(0, 2.2, 1.5, 0, Math.PI * 2);
+        ctx.arc(6, 1.5, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    function drawPlayer() {
+      const p = state.player;
+      if (state.invulnTimer > 0 && Math.floor(state.invulnTimer * 18) % 2 === 0 && !state.warp) {
+        return;
+      }
+
+      ctx.save();
+      ctx.translate(p.x, p.y);
+
+      if (state.warp && state.warp.type === 'ufo') {
+        const beamGrad = ctx.createLinearGradient(0, 4, 0, 72);
+        beamGrad.addColorStop(0, 'rgba(56, 189, 248, 0.48)');
+        beamGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.fillStyle = beamGrad;
+        ctx.beginPath();
+        ctx.moveTo(-14, 4);
+        ctx.lineTo(-28, 72);
+        ctx.lineTo(28, 72);
+        ctx.lineTo(14, 4);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      if (state.healFlashTimer > 0) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, state.healFlashTimer * 1.5);
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 25 + (0.65 - state.healFlashTimer) * 18, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (state.invulnTimer > 0 || state.warp) {
+        ctx.save();
+        ctx.strokeStyle = state.warp?.type === 'ufo' ? '#7dd3fc' : '#fbbf24';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.arc(0, 0, 23, state.time * 4, state.time * 4 + Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      const legSwing = p.grounded ? Math.sin(p.walkPhase) * 4.5 : 3;
+
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-4, 8);
+      ctx.lineTo(-4 - legSwing * 0.5, 16);
+      ctx.moveTo(4, 8);
+      ctx.lineTo(4 + legSwing * 0.5, 16);
+      ctx.stroke();
+
+      const coatGrad = ctx.createLinearGradient(0, -4, 0, 10);
+      coatGrad.addColorStop(0, '#fde047');
+      coatGrad.addColorStop(1, '#eab308');
+      ctx.fillStyle = coatGrad;
+      roundRectPath(-9, -3, 18, 13, 6);
+      ctx.fill();
+
+      const headGrad = ctx.createLinearGradient(0, -18, 0, -2);
+      headGrad.addColorStop(0, '#ffedd5');
+      headGrad.addColorStop(1, '#fed7aa');
+      ctx.fillStyle = headGrad;
+      ctx.beginPath();
+      ctx.arc(0, -9, 9.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.arc(0, -11, 9.8, Math.PI * 1.05, Math.PI * 1.95);
+      ctx.fill();
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(-9.5, -13.5, 19, 3);
+
+      const eyeOffsetX = p.facing * 2.5;
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(-3 + eyeOffsetX, -8.5, 1.7, 0, Math.PI * 2);
+      ctx.arc(3.5 + eyeOffsetX, -8.5, 1.7, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(251, 113, 133, 0.55)';
+      ctx.beginPath();
+      ctx.arc(-5.5 + eyeOffsetX, -6, 2.2, 0, Math.PI * 2);
+      ctx.arc(5.5 + eyeOffsetX, -6, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (state.warp && state.warp.type === 'rocket') {
+        const backX = -p.facing * 12;
+        ctx.fillStyle = '#e11d48';
+        roundRectPath(backX - 4, -7, 8, 16, 3);
+        ctx.fill();
+
+        const flameLen = 14 + Math.sin(state.time * 45) * 5;
+        const fg = ctx.createLinearGradient(backX, 9, backX, 9 + flameLen);
+        fg.addColorStop(0, '#fef08a');
+        fg.addColorStop(0.5, '#fb923c');
+        fg.addColorStop(1, '#ef4444');
+        ctx.fillStyle = fg;
+        ctx.beginPath();
+        ctx.moveTo(backX - 4, 9);
+        ctx.lineTo(backX, 9 + flameLen);
+        ctx.lineTo(backX + 4, 9);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      if (state.warp && state.warp.type === 'ufo') {
+        ctx.fillStyle = 'rgba(186, 230, 253, 0.55)';
+        ctx.beginPath();
+        ctx.ellipse(0, 14, 14, 6, 0, Math.PI, 0);
+        ctx.fill();
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.beginPath();
+        ctx.ellipse(0, 16, 24, 6.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        const lightColors = ['#fde047', '#34d399', '#f472b6', '#38bdf8'];
+        for (let i = -2; i <= 2; i++) {
+          ctx.fillStyle = lightColors[Math.abs(i + Math.floor(state.time * 10)) % lightColors.length];
+          ctx.beginPath();
+          ctx.arc(i * 8, 16.5, 2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      ctx.restore();
+    }
+
+    function drawEffects() {
+      for (const pt of state.particles) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      for (const ft of state.floatTexts) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, ft.life / (ft.maxLife * 0.7)));
+        ctx.font = '800 13px "PingFang TC", "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#040814';
+        ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+      }
+    }
+
+    function render() {
+      ctx.save();
+      if (state.shakeTimer > 0) {
+        const sx = (Math.random() - 0.5) * state.shakeIntensity * 2;
+        const sy = (Math.random() - 0.5) * state.shakeIntensity * 2;
+        ctx.translate(sx, sy);
+      }
+
+      drawBackground();
+      for (const st of state.steps) drawStep(st);
+      for (const pk of state.pickups) drawPickup(pk);
+      if (state.mode !== 'start') {
+        drawPlayer();
+      }
+      drawEffects();
+
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 主迴圈
+    // =========================================================================
+    let lastTs = performance.now();
+    resetGame();
+    syncHUD();
+
+    function loop(now) {
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+      lastTs = now;
+      update(dt);
+      render();
+      requestAnimationFrame(loop);
+    }
+
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
